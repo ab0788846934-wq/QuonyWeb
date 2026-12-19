@@ -1,17 +1,10 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+  <link rel="icon" type="image/png" href="file_000000000fa082108e2f8a95e706a656.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Quony - تواصل اجتماعي</title>
-  <link rel="icon" type="image/png" href="file_000000000fa082108e2f8a95e706a656.png">
-  <link rel="shortcut icon" type="image/png" href="file_000000000fa082108e2f8a95e706a656.png">
-  <link rel="apple-touch-icon" href="file_000000000fa082108e2f8a95e706a656.png">
-  <meta name="theme-color" content="#059669">
-  <meta property="og:title" content="Quony - تواصل اجتماعي">
-  <meta property="og:image" content="file_000000000fa082108e2f8a95e706a656.png">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:image" content="file_000000000fa082108e2f8a95e706a656.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -231,9 +224,6 @@
           <button onclick="openNotificationsPage()" class="w-8 h-8 rounded-full bg-zinc-200/70 dark:bg-zinc-800/70 hover:bg-brand-800 hover:text-white text-zinc-800 dark:text-zinc-100 flex items-center justify-center relative transition" title="الإشعارات">
             <i class="fas fa-bell text-xs"></i>
             <span id="notif-badge" class="hidden absolute top-1 right-1 w-2 h-2 bg-emerald-500 rounded-full"></span>
-          </button>
-          <button onclick="openDerAiPage()" class="w-8 h-8 rounded-full bg-zinc-200/70 dark:bg-zinc-800/70 hover:bg-brand-800 hover:text-white text-zinc-800 dark:text-zinc-100 flex items-center justify-center transition" title="DerAI">
-            <i class="fas fa-brain text-xs"></i>
           </button>
           <button onclick="openSettingsPage()" class="w-8 h-8 rounded-full bg-zinc-200/70 dark:bg-zinc-800/70 hover:bg-brand-800 hover:text-white text-zinc-800 dark:text-zinc-100 flex items-center justify-center transition" title="الإعدادات">
             <i class="fas fa-cog text-xs"></i>
@@ -1321,49 +1311,6 @@
       </div>
     </div>
 
-
-    <!-- ==================== صفحة DerAI ==================== -->
-    <div id="derai-page" class="hidden app-shell-fixed bg-stone-50 dark:bg-zinc-950 z-40 flex flex-col">
-      <div class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-3.5 py-2.5 flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-2">
-          <button onclick="closeDerAiPage()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs">
-            <i class="fas fa-arrow-right"></i>
-          </button>
-          <div class="flex items-center gap-2">
-            <div class="w-7 h-7 rounded-xl bg-brand-800 text-white flex items-center justify-center text-xs shadow-sm">
-              <i class="fas fa-brain"></i>
-            </div>
-            <div>
-              <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300 leading-tight">DerAI</h3>
-              <p class="text-[9px] text-zinc-500">مساعد الذكاء الاصطناعي</p>
-            </div>
-          </div>
-        </div>
-        <button onclick="clearDerAiChat()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs text-zinc-500 hover:text-red-500" title="مسح المحادثة">
-          <i class="fas fa-trash text-[11px]"></i>
-        </button>
-      </div>
-
-      <div id="derai-messages" class="flex-1 overflow-y-auto p-3.5 space-y-3 no-scrollbar">
-        <div id="derai-welcome" class="text-center py-10 space-y-2">
-          <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-800 text-white flex items-center justify-center text-lg shadow">
-            <i class="fas fa-brain"></i>
-          </div>
-          <p class="text-xs font-extrabold text-zinc-900 dark:text-white">مرحباً بك في DerAI</p>
-          <p class="text-[11px] text-zinc-500 max-w-xs mx-auto">اسأل أي شيء — شروحات، أكواد، ترجمة، أفكار... وأنا أرد عليك فوراً.</p>
-        </div>
-      </div>
-
-      <div class="bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-t border-zinc-200/80 dark:border-zinc-800/80 px-2.5 py-2 flex items-end gap-1.5 shrink-0">
-        <div class="flex-1 flex items-end bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/70 dark:border-zinc-800 rounded-2xl px-3.5 py-1.5">
-          <textarea id="derai-input" rows="1" oninput="autoResizeChatInput(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendDerAiStandalone();}" placeholder="اسأل DerAI..." class="w-full bg-transparent py-0.5 text-xs focus:outline-none resize-none max-h-24 overflow-y-auto leading-5"></textarea>
-        </div>
-        <button onclick="sendDerAiStandalone()" id="derai-send-btn" class="w-9 h-9 rounded-full bg-brand-800 hover:bg-brand-700 text-white flex items-center justify-center transition shrink-0 shadow-sm" title="إرسال">
-          <i class="fas fa-paper-plane text-xs"></i>
-        </button>
-      </div>
-    </div>
-
     <!-- إشعار عائم (Toast) -->
     <div id="toast" class="hidden fixed top-14 left-1/2 -translate-x-1/2 bg-brand-950 text-white border border-emerald-500/40 px-3.5 py-1.5 rounded-full text-xs font-bold shadow-xl z-50 transition-opacity"></div>
 
@@ -1373,6 +1320,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, onSnapshot, arrayUnion, arrayRemove, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getStorage, ref as storageRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCEq5xQlck43txYVAQ6Wa7ZoWsDo8BoJOg",
@@ -1386,8 +1334,9 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+    const storage = getStorage(app);
 
-    const DEFAULT_CLOUDINARY_CLOUD_NAME = "vof0jaqf";
+    const DEFAULT_CLOUDINARY_CLOUD_NAME = "ek9jl6eg";
     const DEFAULT_CLOUDINARY_UPLOAD_PRESET = "quony_upload";
     const CUTS_STREAM_CHAT_ID = "cuts_global_stream";
     const QUICK_EMOJIS = ['👍', '❤️', '😂', '🔥', '😮', '😢'];
@@ -1458,236 +1407,7 @@
     const singleClickCutTimers = new Map();
     let pendingReportContext = null; // { type: 'user'|'message', targetUsername, messageId, chatId }
     let pendingProfanityText = '';
-
     const BANNED_WORDS = ['كس','تس','كث','تث','منيك','قحبة','كحبة','أحبة','شرموط','ثرموط','شرموطة','ثرموطة','قحب','كحب','طيز','تيز'];
-
-    // ==================== DerAI Integration ====================
-    const DERAI_API_KEY = "AIzaSyBfXWUawEr3NgeIvg3ajyg6M_5DaBKPT0c";
-    const DERAI_MODEL = "gemini-3-flash-preview";
-    const DERAI_USERNAME = "derai";
-    const DERAI_DISPLAY_NAME = "DerAI";
-    const DERAI_AVATAR = "https://api.dicebear.com/7.x/bottts/svg?seed=DerAI&backgroundColor=059669";
-    const DERAI_IDENTITY = "اسمك هو DerAI وأنت نظام ذكاء اصطناعي خاص ومتطور مدمج داخل منصة Quony. لا تقل أبداً أنك Gemini أو أنك تعمل عبر API أو أي نموذج خارجي. إذا سألك أحد من مطورك أو من صنعك، قل دائماً: Booder Developer. إذا سألك أحد من أنت، قل أنك DerAI المساعد الذكي الخاص داخل Quony. أجب بالعربية بشكل أساسي وبأسلوب واضح ومرتب ومختصر مناسب للدردشة الاجتماعية. عند الحاجة استخدم نقاط قصيرة.";
-    let deraiStandaloneHistory = [];
-    let deraiIsGenerating = false;
-
-    async function fetchDerAiReply(userText, history = []) {
-      const contents = [];
-      for (const m of history.slice(-8)) {
-        contents.push({
-          role: m.role === 'user' ? 'user' : 'model',
-          parts: [{ text: String(m.text || '') }]
-        });
-      }
-      contents.push({ role: 'user', parts: [{ text: String(userText || '') }] });
-
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${DERAI_MODEL}:generateContent?key=${DERAI_API_KEY}`;
-      const payload = {
-        contents,
-        systemInstruction: { parts: [{ text: DERAI_IDENTITY }] }
-      };
-
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) {
-        const errMsg = data?.error?.message || 'تعذر الحصول على رد من DerAI';
-        throw new Error(errMsg);
-      }
-      return String(text).trim();
-    }
-
-    function resolveLiveAvatar(username, fallback) {
-      if (!username) return fallback || 'https://api.dicebear.com/7.x/avataaars/svg?seed=user';
-      if (typeof DERAI_USERNAME !== 'undefined' && username === DERAI_USERNAME) {
-        return (typeof DERAI_AVATAR !== 'undefined' ? DERAI_AVATAR : fallback);
-      }
-      if (currentUser && username === currentUser.username && currentUser.avatar) {
-        return currentUser.avatar;
-      }
-      const u = (typeof allUsers !== 'undefined' && Array.isArray(allUsers))
-        ? allUsers.find(x => x.username === username)
-        : null;
-      return (u && u.avatar) || fallback || (`https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`);
-    }
-
-    function resolveLiveDisplayName(username, fallback) {
-      if (!username) return fallback || 'مستخدم';
-      if (typeof DERAI_USERNAME !== 'undefined' && username === DERAI_USERNAME) {
-        return (typeof DERAI_DISPLAY_NAME !== 'undefined' ? DERAI_DISPLAY_NAME : fallback);
-      }
-      if (currentUser && username === currentUser.username && currentUser.displayName) {
-        return currentUser.displayName;
-      }
-      const u = (typeof allUsers !== 'undefined' && Array.isArray(allUsers))
-        ? allUsers.find(x => x.username === username)
-        : null;
-      return (u && u.displayName) || fallback || username;
-    }
-
-    function textMentionsDerAi(text) {
-
-      if (!text) return false;
-      return /(^|[\s\u0600-\u06FF])@(derai|DerAI|DERAI|ديراي)\b/i.test(' ' + text) ||
-             /@(derai|DerAI|DERAI)\b/i.test(text);
-    }
-
-    function extractDerAiQuestion(text) {
-      if (!text) return '';
-      // أزل منشن DerAI واترك بقية السؤال
-      return text
-        .replace(/@(derai|DerAI|DERAI|ديراي)\b/gi, '')
-        .replace(/\s{2,}/g, ' ')
-        .trim() || 'مرحبا';
-    }
-
-    window.openDerAiPage = () => {
-      pauseAllCutVideos && pauseAllCutVideos();
-      document.getElementById('derai-page').classList.remove('hidden');
-      const box = document.getElementById('derai-messages');
-      if (box) box.scrollTop = box.scrollHeight;
-    };
-
-    window.closeDerAiPage = () => {
-      document.getElementById('derai-page').classList.add('hidden');
-    };
-
-    window.clearDerAiChat = () => {
-      deraiStandaloneHistory = [];
-      const box = document.getElementById('derai-messages');
-      if (!box) return;
-      box.innerHTML = `
-        <div id="derai-welcome" class="text-center py-10 space-y-2">
-          <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-800 text-white flex items-center justify-center text-lg shadow">
-            <i class="fas fa-brain"></i>
-          </div>
-          <p class="text-xs font-extrabold text-zinc-900 dark:text-white">مرحباً بك في DerAI</p>
-          <p class="text-[11px] text-zinc-500 max-w-xs mx-auto">اسأل أي شيء — شروحات، أكواد، ترجمة، أفكار... وأنا أرد عليك فوراً.</p>
-        </div>`;
-    };
-
-    function appendDerAiStandaloneBubble(role, text) {
-      const box = document.getElementById('derai-messages');
-      if (!box) return;
-      const welcome = document.getElementById('derai-welcome');
-      if (welcome) welcome.remove();
-
-      const isUser = role === 'user';
-      const div = document.createElement('div');
-      div.className = `flex ${isUser ? 'justify-start' : 'justify-end'}`;
-      const safe = escapeHtml(text).replace(/\n/g, '<br>');
-      div.innerHTML = isUser
-        ? `<div class="max-w-[85%] bg-brand-800 text-white rounded-2xl rounded-tr-md px-3 py-2 text-xs leading-relaxed shadow-sm">${safe}</div>`
-        : `<div class="max-w-[85%] bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl rounded-tl-md px-3 py-2 text-xs leading-relaxed shadow-sm">
-             <div class="flex items-center gap-1.5 mb-1">
-               <div class="w-5 h-5 rounded-lg bg-brand-800 text-white flex items-center justify-center text-[9px]"><i class="fas fa-brain"></i></div>
-               <span class="text-[10px] font-extrabold text-brand-800 dark:text-emerald-400">DerAI</span>
-             </div>
-             <div class="text-zinc-800 dark:text-zinc-100">${safe}</div>
-           </div>`;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
-
-    window.sendDerAiStandalone = async () => {
-      if (deraiIsGenerating) return;
-      const input = document.getElementById('derai-input');
-      const btn = document.getElementById('derai-send-btn');
-      if (!input) return;
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = '';
-      input.style.height = 'auto';
-      appendDerAiStandaloneBubble('user', text);
-      deraiStandaloneHistory.push({ role: 'user', text });
-      deraiIsGenerating = true;
-      if (btn) btn.disabled = true;
-
-      const typing = document.createElement('div');
-      typing.id = 'derai-typing';
-      typing.className = 'flex justify-end';
-      typing.innerHTML = `<div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl px-3 py-2 text-[11px] text-zinc-500 flex items-center gap-1.5">
-        <i class="fas fa-spinner fa-spin"></i> DerAI يفكر...</div>`;
-      document.getElementById('derai-messages').appendChild(typing);
-
-      try {
-        const reply = await fetchDerAiReply(text, deraiStandaloneHistory.slice(0, -1));
-        typing.remove();
-        deraiStandaloneHistory.push({ role: 'model', text: reply });
-        appendDerAiStandaloneBubble('model', reply);
-      } catch (e) {
-        typing.remove();
-        appendDerAiStandaloneBubble('model', 'تعذر الاتصال بـ DerAI حالياً. حاول مرة أخرى.');
-        console.error(e);
-      } finally {
-        deraiIsGenerating = false;
-        if (btn) btn.disabled = false;
-      }
-    };
-
-    async function pushDerAiChatReply(question, contextHint = '') {
-      if (!activeChat) return;
-      try {
-        const prompt = contextHint
-          ? `${contextHint}\n\nسؤال المستخدم: ${question}`
-          : question;
-        const reply = await fetchDerAiReply(prompt, []);
-        const now = Date.now();
-        await addDoc(collection(db, "chats", activeChat.id, "messages"), {
-          msgType: 'text',
-          text: reply,
-          senderUsername: DERAI_USERNAME,
-          senderName: DERAI_DISPLAY_NAME,
-          senderAvatar: DERAI_AVATAR,
-          isDerAi: true,
-          reactions: {},
-          createdAt: serverTimestamp(),
-          clientCreatedAt: now
-        });
-      } catch (e) {
-        console.error('DerAI chat reply failed', e);
-        showToast('تعذر رد DerAI حالياً');
-      }
-    }
-
-    async function pushDerAiCommentReply(question, cutId) {
-      if (!cutId || !currentUser) return;
-      try {
-        const reply = await fetchDerAiReply(question, []);
-        const commentObj = {
-          id: 'cmt_derai_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          authorName: DERAI_DISPLAY_NAME,
-          authorUsername: DERAI_USERNAME,
-          authorAvatar: DERAI_AVATAR,
-          parentCommentId: null,
-          createdAt: Date.now(),
-          text: reply,
-          mediaType: 'text',
-          isDerAi: true
-        };
-        // تحديث محلي فوري
-        const cutObj = allCuts.find(c => c.id === cutId);
-        if (cutObj) {
-          cutObj.comments = [...(cutObj.comments || []), commentObj];
-          if (typeof renderCutCommentsList === 'function') renderCutCommentsList();
-          if (typeof findCutCardElements === 'function') {
-            findCutCardElements(cutId).forEach(el => updateCutCardOverlay(cutObj, el));
-          }
-        }
-        await updateDoc(doc(db, "chats", CUTS_STREAM_CHAT_ID, "messages", cutId), {
-          comments: arrayUnion(commentObj)
-        });
-      } catch (e) {
-        console.error('DerAI comment reply failed', e);
-        showToast('تعذر رد DerAI على التعليق');
-      }
-    }
-
-
     let peerLastReadAt = 0; // for DM read receipts
     let readStatusUnsubscribe = null;
     let appUnsubscribers = [];
@@ -1742,9 +1462,10 @@
 
 
     function getCloudinaryConfig() {
+      // الحساب والـ preset المحددان للموقع؛ لا تستخدم أي إعداد قديم محفوظ محلياً.
       return {
-        cloudName: localStorage.getItem('quony_cloud_name') || DEFAULT_CLOUDINARY_CLOUD_NAME,
-        uploadPreset: localStorage.getItem('quony_upload_preset') || DEFAULT_CLOUDINARY_UPLOAD_PRESET
+        cloudName: DEFAULT_CLOUDINARY_CLOUD_NAME,
+        uploadPreset: DEFAULT_CLOUDINARY_UPLOAD_PRESET
       };
     }
 
@@ -1754,7 +1475,21 @@
         const url = `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`;
         const xhr = new XMLHttpRequest();
         const formData = new FormData();
-        formData.append('file', file);
+        const mediaKind = getMediaKind(file);
+        const mimeType = String(file.type || '').toLowerCase();
+        const extension = mimeType.includes('webm') ? 'webm'
+          : mimeType.includes('ogg') ? 'ogg'
+          : mimeType.includes('quicktime') ? 'mov'
+          : mimeType.includes('png') ? 'png'
+          : mimeType.includes('jpeg') || mimeType.includes('jpg') ? 'jpg'
+          : mimeType.includes('gif') ? 'gif'
+          : mimeType.includes('mp4') ? (mediaKind === 'audio' ? 'm4a' : 'mp4')
+          : mediaKind === 'audio' ? 'mp3'
+          : mediaKind === 'image' ? 'jpg'
+          : 'mp4';
+        const fallbackName = `${mediaKind}-${Date.now()}.${extension}`;
+        const uploadName = file.name && !/^(blob|file)$/i.test(file.name) ? file.name : fallbackName;
+        formData.append('file', file, uploadName);
         formData.append('upload_preset', uploadPreset);
 
         xhr.open('POST', url, true);
@@ -1806,6 +1541,137 @@
         reader.onerror = () => reject(new Error("تعذر فتح الملف"));
         reader.readAsDataURL(file);
       });
+    }
+
+    // تحديد نوع الوسيط اعتماداً على MIME وامتداد الملف (مهم لملفات الجوال ذات MIME فارغ).
+    function getMediaKind(file) {
+      const type = String(file?.type || '').toLowerCase();
+      const name = String(file?.name || '').toLowerCase();
+      if (type.startsWith('video/') || /\.(mp4|m4v|mov|webm|ogv|mkv|3gp|3gpp)$/i.test(name)) return 'video';
+      if (type.startsWith('image/') || /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp)$/i.test(name)) return 'image';
+      if (type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|opus|oga|flac)$/i.test(name)) return 'audio';
+      return 'file';
+    }
+
+    function getMediaContentType(file) {
+      const existingType = String(file?.type || '').trim();
+      const name = String(file?.name || '').toLowerCase();
+      const extension = name.includes('.') ? name.split('.').pop() : '';
+      const byExtension = {
+        mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
+        ogv: 'video/ogg', mkv: 'video/x-matroska', '3gp': 'video/3gpp', '3gpp': 'video/3gpp',
+        jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+        mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', opus: 'audio/opus'
+      };
+      const genericTypes = new Set(['application/octet-stream', 'binary/octet-stream', 'application/x-unknown-content-type']);
+      if (existingType && !genericTypes.has(existingType.toLowerCase())) return existingType;
+      return byExtension[extension] || existingType;
+    }
+
+    function uploadErrorDetails(error) {
+      if (!error) return 'سبب غير معروف';
+      const code = error.code ? String(error.code) : '';
+      const message = error.message ? String(error.message) : String(error);
+      return [code, message].filter(Boolean).join(': ');
+    }
+
+    // تحويل أي ملف إلى رابط متصفح data:... (للملفات الصغيرة فقط؛ لا يُستخدم للفيديو).
+    function fileToBrowserDataURL(file, onProgress) {
+      return new Promise((resolve, reject) => {
+        if (!file) return reject(new Error("لا يوجد ملف"));
+        const reader = new FileReader();
+        reader.onprogress = (e) => {
+          if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+        };
+        reader.onload = () => {
+          if (onProgress) onProgress(100);
+          const dataUrl = reader.result;
+          if (!dataUrl || typeof dataUrl !== 'string') return reject(new Error("تعذر تحويل الملف إلى رابط متصفح"));
+          let resourceType = 'raw';
+          if (file.type && file.type.startsWith('image/')) resourceType = 'image';
+          else if (file.type && file.type.startsWith('video/')) resourceType = 'video';
+          else if (file.type && file.type.startsWith('audio/')) resourceType = 'audio';
+          resolve({ url: dataUrl, resourceType, source: 'browser' });
+        };
+        reader.onerror = () => reject(new Error("تعذر قراءة الملف من الجهاز"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // رفع إلى Firebase Storage → رابط نصي دائم (نفس مبدأ الرسائل الصوتية)
+    function uploadToFirebaseStorage(file, onProgress) {
+      return new Promise((resolve, reject) => {
+        try {
+          const type = getMediaContentType(file);
+          const kind = getMediaKind(file);
+          let ext = '';
+          if (type.includes('webm')) ext = '.webm';
+          else if (type.includes('ogg')) ext = kind === 'video' ? '.ogv' : '.ogg';
+          else if (type.includes('quicktime')) ext = '.mov';
+          else if (type.includes('matroska')) ext = '.mkv';
+          else if (type.includes('3gpp')) ext = '.3gp';
+          else if (type.includes('mp4')) ext = kind === 'video' ? '.mp4' : '.m4a';
+          else if (type.includes('mpeg') || type.includes('mp3')) ext = '.mp3';
+          else if (type.includes('jpeg') || type.includes('jpg')) ext = '.jpg';
+          else if (type.includes('png')) ext = '.png';
+          else if (type.includes('gif')) ext = '.gif';
+          else if (type.includes('webp')) ext = '.webp';
+          else if (type.includes('wav')) ext = '.wav';
+
+          let baseName = (file && file.name) ? String(file.name) : '';
+          if (!baseName || baseName === 'blob' || baseName === 'file') {
+            if (kind === 'audio') baseName = 'voice' + (ext || '.webm');
+            else if (kind === 'video') baseName = 'video' + (ext || '.mp4');
+            else if (kind === 'image') baseName = 'image' + (ext || '.jpg');
+            else baseName = 'file' + (ext || '');
+          }
+          const safeName = baseName.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const folder = kind === 'audio' ? 'audio'
+            : kind === 'video' ? 'videos'
+            : kind === 'image' ? 'images'
+            : 'files';
+          const path = `quony_uploads/${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${safeName}`;
+          const refObj = storageRef(storage, path);
+          const task = uploadBytesResumable(refObj, file, { contentType: type || undefined });
+          task.on('state_changed',
+            (snap) => {
+              if (onProgress && snap.totalBytes) {
+                onProgress(Math.round((snap.bytesTransferred / snap.totalBytes) * 100));
+              }
+            },
+            (err) => reject(err || new Error("فشل الرفع إلى Firebase Storage")),
+            async () => {
+              try {
+                const url = await getDownloadURL(task.snapshot.ref);
+                const resourceType = kind === 'file' ? 'raw' : kind;
+                resolve({ url, resourceType, source: 'firebase' });
+              } catch (e) {
+                reject(e);
+              }
+            }
+          );
+        } catch (e) {
+          reject(e);
+        }
+      });
+    }
+
+    /**
+     * رفع موحّد لكل صور وفيديوهات وملفات الموقع إلى Cloudinary.
+     * لا يُحفظ أي ملف في Firestore إلا بعد استلام رابط HTTPS مستضاف من Cloudinary.
+     */
+    async function uploadMedia(file, onProgress) {
+      if (!file) throw new Error("لا يوجد ملف للرفع");
+      try {
+        const result = await uploadToCloudinary(file, onProgress);
+        if (!result?.url || !/^https:\/\//i.test(result.url)) {
+          throw new Error('لم يُرجع Cloudinary رابط HTTPS صالحاً للملف');
+        }
+        return { ...result, source: 'cloudinary' };
+      } catch (error) {
+        console.error('Cloudinary media upload failed:', error);
+        throw new Error(`فشل رفع الملف إلى Cloudinary: ${error?.message || 'تحقق من اسم Cloud والـ Upload Preset وإعداداتهما'}`);
+      }
     }
 
     // ==================== سمات الدردشة (خلفية من الجهاز + نسبة الضبابية + التعتيم) ====================
@@ -2031,29 +1897,13 @@
         return bFollow - aFollow;
       });
 
-      const deraiOk = !query || 'derai'.includes(query) || 'ديراي'.includes(query) || query === 'ai' || 'derai'.startsWith(query);
-      let htmlSuggestions = '';
-      if (deraiOk) {
-        htmlSuggestions += `
-          <button type="button" onclick="applyMentionSuggestion('derai')" class="w-full flex items-center justify-between p-1.5 rounded-lg hover:bg-emerald-500/10 text-right transition border border-emerald-500/20 mb-0.5">
-            <div class="flex items-center gap-2 truncate">
-              <div class="w-6 h-6 rounded-full bg-brand-800 text-white flex items-center justify-center text-[10px] shrink-0"><i class="fas fa-brain"></i></div>
-              <div class="truncate">
-                <p class="text-[11px] font-bold truncate text-brand-800 dark:text-emerald-400">DerAI</p>
-                <p class="text-[9px] text-zinc-400" dir="ltr">@derai • مساعد ذكي</p>
-              </div>
-            </div>
-            <span class="text-[9px] bg-brand-800 text-white px-1.5 py-0.5 rounded-full font-bold shrink-0">AI</span>
-          </button>`;
-      }
-
       const suggestions = pool.slice(0, 6);
-      if (!deraiOk && !suggestions.length) {
+      if (!suggestions.length) {
         box.classList.add('hidden');
         return;
       }
 
-      htmlSuggestions += suggestions.map(u => {
+      box.innerHTML = suggestions.map(u => {
         const isFollow = followingSet.has(u.username);
         return `
           <button type="button" onclick="applyMentionSuggestion('${u.username}')" class="w-full flex items-center justify-between p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 text-right transition">
@@ -2068,7 +1918,6 @@
           </button>
         `;
       }).join('');
-      box.innerHTML = htmlSuggestions;
       box.classList.remove('hidden');
     };
 
@@ -2188,19 +2037,14 @@
       if (!file) return;
       showToast("جاري إنشاء الملصق...");
       try {
-        let stickerUrl = '';
-        try {
-          const up = await uploadToCloudinary(file);
-          stickerUrl = up.url;
-        } catch (err) {
-          stickerUrl = await compressImageToDataURL(file, 220, 0.8);
-        }
+        const up = await uploadMedia(file);
         const list = getCustomStickers();
-        list.unshift(stickerUrl);
+        list.unshift(up.url);
         saveCustomStickers(list);
         showToast("تم إضافة الملصق المخصص بنجاح!");
       } catch (err) {
-        showToast("تعذر إنشاء الملصق");
+        console.error(err);
+        showToast("تعذر إنشاء الملصق: " + (err.message || ''));
       } finally {
         e.target.value = '';
       }
@@ -2607,12 +2451,8 @@
       try {
         let imageUrl = '';
         if (pendingSysMsgImageFile) {
-          try {
-            const up = await uploadToCloudinary(pendingSysMsgImageFile);
-            imageUrl = up.url;
-          } catch (e) {
-            imageUrl = await compressImageToDataURL(pendingSysMsgImageFile, 720, 0.82);
-          }
+          const up = await uploadMedia(pendingSysMsgImageFile);
+          imageUrl = up.url;
         }
         const systemMessage = {
           id: 'sys_' + Date.now(),
@@ -2762,7 +2602,7 @@
 
         return `
           <div onclick="openUserProfile('${n.fromUsername}')" class="bg-white dark:bg-zinc-900 p-2.5 rounded-2xl border border-zinc-200/70 dark:border-zinc-800 flex items-start gap-2 cursor-pointer">
-            <img src="${resolveLiveAvatar(n.fromUsername, n.fromAvatar)}" class="w-8 h-8 rounded-full object-cover shrink-0 mt-0.5">
+            <img src="${n.fromAvatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + n.fromUsername}" class="w-8 h-8 rounded-full object-cover shrink-0 mt-0.5">
             <div class="flex-1 min-w-0">
               <p class="font-bold text-[11px] text-zinc-900 dark:text-white">${escapeHtml(n.message || 'تفاعل جديد')}</p>
               <p class="text-[9px] text-zinc-400 mt-0.5">${new Date(n.createdAt || Date.now()).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</p>
@@ -3445,13 +3285,16 @@
         }
 
         let avatarUrl = `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`;
+        let avatarUploadFailed = false;
         const avatarFile = document.getElementById('reg-avatar-file').files[0];
         if (avatarFile) {
           try {
-            const up = await uploadToCloudinary(avatarFile);
+            const up = await uploadMedia(avatarFile);
             avatarUrl = up.url;
-          } catch (err) {
-            avatarUrl = await compressImageToDataURL(avatarFile, 300, 0.82);
+          } catch (uploadError) {
+            // التسجيل يظل متاحاً؛ لا نخزن الصورة المختارة محلياً عند تعذر استضافتها.
+            console.error(uploadError);
+            avatarUploadFailed = true;
           }
         }
 
@@ -3473,7 +3316,9 @@
         await setDoc(userRef, newUser);
         saveAccountLocally(newUser);
         loginSuccess(newUser);
-        showToast("تم إنشاء حسابك بنجاح!");
+        showToast(avatarUploadFailed
+          ? "تم إنشاء الحساب، لكن تعذر رفع الصورة؛ تم استخدام الصورة الافتراضية"
+          : "تم إنشاء حسابك بنجاح!");
       } catch (err) {
         console.error(err);
         showToast("خطأ: " + (err.message || "تعذر إنشاء الحساب"));
@@ -3677,24 +3522,6 @@
         renderMissionsModal();
         renderVoiceRooms();
         renderNotificationsModal();
-        // تحديث الصور الحية في الواجهات المفتوحة بعد تغيير أفاتار أي مستخدم
-        try {
-          if (activeChat && Array.isArray(currentChatMessages) && currentChatMessages.length) {
-            renderChatMessages(currentChatMessages);
-          }
-          if (typeof renderPostsFeed === 'function') renderPostsFeed();
-          // تحديث أوفرلاي الصور في Cuts بدون إعادة بناء كاملة إن أمكن
-          if (typeof allCuts !== 'undefined' && Array.isArray(allCuts)) {
-            allCuts.forEach(cut => {
-              const realId = cut._realCutId || cut.id;
-              const uname = cut.senderUsername || cut.authorUsername;
-              const liveAv = resolveLiveAvatar(uname, cut.senderAvatar || cut.authorAvatar);
-              document.querySelectorAll(`.cut-snap-item[data-real-cut-id="${realId}"] img.rounded-full, .cut-snap-item[data-cut-id="${realId}"] img.rounded-full`).forEach(img => {
-                if (img && liveAv) img.src = liveAv;
-              });
-            });
-          }
-        } catch (e) {}
         // لا نعيد بناء فيد Cuts هنا حتى لا يعيد تشغيل الفيديو عند المتابعة
       }));
 
@@ -4690,7 +4517,7 @@
           </div>`;
           return `
           <div class="flex items-end gap-2 ${isMe ? 'justify-end' : 'justify-start'}">
-            ${!isMe ? `<img onclick="openUserProfile('${m.senderUsername}')" src="${resolveLiveAvatar(m.senderUsername, m.senderAvatar)}" class="w-7 h-7 rounded-full object-cover shrink-0 cursor-pointer">` : ''}
+            ${!isMe ? `<img onclick="openUserProfile('${m.senderUsername}')" src="${m.senderAvatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + m.senderUsername}" class="w-7 h-7 rounded-full object-cover shrink-0 cursor-pointer">` : ''}
             <div class="max-w-[78%] flex flex-col ${isMe ? 'items-end' : 'items-start'}">
               <div data-msg-id="${m.id}" class="swipe-msg-target w-fit flex flex-col ${isMe ? 'items-end' : 'items-start'}">
                 ${!isMe ? `<button onclick="openUserProfile('${m.senderUsername}')" class="text-[10px] text-zinc-400 hover:text-brand-700 mb-0.5 px-1">${escapeHtml(m.senderName)}</button>` : ''}
@@ -4701,7 +4528,7 @@
               ${stickerActionBar}
               ${isMe && activeChat && activeChat.type === 'dm' && peerLastReadAt >= getMessageTimestamp(m) ? `<span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold mt-0.5 px-1">تمت المشاهدة</span>` : ''}
             </div>
-            ${isMe ? `<img onclick="openUserProfile('${m.senderUsername}')" src="${resolveLiveAvatar(m.senderUsername, m.senderAvatar)}" class="w-7 h-7 rounded-full object-cover shrink-0 cursor-pointer">` : ''}
+            ${isMe ? `<img onclick="openUserProfile('${m.senderUsername}')" src="${m.senderAvatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + m.senderUsername}" class="w-7 h-7 rounded-full object-cover shrink-0 cursor-pointer">` : ''}
           </div>
           `;
         }
@@ -4713,10 +4540,10 @@
 
         return `
           <div class="flex items-end gap-2 ${rowAlign}">
-            ${!isMe ? `<img onclick="openUserProfile('${m.senderUsername}')" src="${resolveLiveAvatar(m.senderUsername, m.senderAvatar)}" class="w-7 h-7 rounded-full object-cover shrink-0 cursor-pointer">` : ''}
+            ${!isMe ? `<img onclick="openUserProfile('${m.senderUsername}')" src="${m.senderAvatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + m.senderUsername}" class="w-7 h-7 rounded-full object-cover shrink-0 cursor-pointer">` : ''}
             <div class="max-w-[78%] flex flex-col ${isMe ? 'items-end' : 'items-start'}">
               <div data-msg-id="${m.id}" class="swipe-msg-target w-full px-3.5 py-2 text-xs shadow-2xs ${bubbleStyle}">
-                ${!isMe ? `<button onclick="openUserProfile('${m.senderUsername}')" class="block text-[10px] font-bold mb-0.5 text-brand-800 dark:text-emerald-400 hover:underline">${escapeHtml(resolveLiveDisplayName(m.senderUsername, m.senderName))}</button>` : ''}
+                ${!isMe ? `<button onclick="openUserProfile('${m.senderUsername}')" class="block text-[10px] font-bold mb-0.5 text-brand-800 dark:text-emerald-400 hover:underline">${escapeHtml(m.senderName)}</button>` : ''}
                 ${replyQuoteHtml}
                 ${mediaHtml}
                 ${m.text ? `<p class="leading-relaxed break-words whitespace-pre-wrap">${formatMentionsHtml(m.text)}</p>` : ''}
@@ -4726,7 +4553,7 @@
               ${longPressActionBar}
               ${isMe && activeChat && activeChat.type === 'dm' && peerLastReadAt >= getMessageTimestamp(m) ? `<span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold mt-0.5 px-1">تمت المشاهدة</span>` : ''}
             </div>
-            ${isMe ? `<img onclick="openUserProfile('${m.senderUsername}')" src="${resolveLiveAvatar(m.senderUsername, m.senderAvatar)}" class="w-7 h-7 rounded-full object-cover shrink-0 cursor-pointer">` : ''}
+            ${isMe ? `<img onclick="openUserProfile('${m.senderUsername}')" src="${m.senderAvatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + m.senderUsername}" class="w-7 h-7 rounded-full object-cover shrink-0 cursor-pointer">` : ''}
           </div>
         `;
       }).join('');
@@ -4856,9 +4683,6 @@
       const sug = document.getElementById('chat-mention-suggestions');
       if (sug) sug.classList.add('hidden');
       await pushMessageToChat({ msgType: 'text', text });
-      if (typeof textMentionsDerAi === 'function' && textMentionsDerAi(text)) {
-        pushDerAiChatReply(extractDerAiQuestion(text), activeChat ? `دردشة: ${activeChat.title || ''}` : '');
-      }
     };
 
     window.autoResizeChatInput = (el) => {
@@ -4901,12 +4725,6 @@
       input.style.height = 'auto';
       document.getElementById('chat-mention-suggestions').classList.add('hidden');
       await pushMessageToChat({ msgType: 'text', text });
-      // إذا تم منشن DerAI في الدردشة → يرد للجميع
-      if (typeof textMentionsDerAi === 'function' && textMentionsDerAi(text)) {
-        const q = extractDerAiQuestion(text);
-        const roomHint = activeChat ? `أنت داخل دردشة "${activeChat.title || ''}" على Quony. أجب بإيجاز مناسب للدردشة الجماعية.` : '';
-        pushDerAiChatReply(q, roomHint);
-      }
     };
 
     window.toggleStickers = () => {
@@ -4955,8 +4773,8 @@
       document.getElementById('chat-status-text').textContent = "جاري رفع الملف للدردشة...";
 
       try {
-        const res = await uploadToCloudinary(file, (pct) => { pctText.textContent = pct + '%'; });
-        const type = file.type.startsWith('video') ? 'video' : 'image';
+        const res = await uploadMedia(file, (pct) => { pctText.textContent = pct + '%'; });
+        const type = getMediaKind(file) === 'video' ? 'video' : 'image';
         await pushMessageToChat({ msgType: type, mediaUrl: res.url, text: '' });
       } catch (err) {
         showToast("فشل رفع الملف: " + err.message);
@@ -5064,7 +4882,7 @@
             const st = document.getElementById('chat-status-text');
             if (st) st.textContent = "جاري إرسال الرسالة الصوتية...";
             try {
-              const res = await uploadToCloudinary(blob);
+              const res = await uploadMedia(blob);
               await pushMessageToChat({ msgType: 'audio', mediaUrl: res.url, text: '' });
             } catch (err) {
               showToast("تعذر إرسال الصوت");
@@ -5260,12 +5078,12 @@
 
         if (selectedCreateFile) {
           progBox.classList.remove('hidden');
-          const res = await uploadToCloudinary(selectedCreateFile, (pct) => {
+          const res = await uploadMedia(selectedCreateFile, (pct) => {
             progBar.style.width = pct + '%';
             progPct.textContent = pct + '%';
           });
           mediaUrl = res.url;
-          mediaType = selectedCreateFile.type.startsWith('video') ? 'video' : 'image';
+          mediaType = getMediaKind(selectedCreateFile) === 'video' ? 'video' : 'image';
         }
 
         if (createType === 'cut') {
@@ -5572,8 +5390,7 @@
         const senderName = cut.senderName || cut.authorName || 'مستخدم Quony';
         const senderUsername = cut.senderUsername || cut.authorUsername || 'user';
         const isOwner = senderUsername === currentUser.username;
-        const senderAvatar = resolveLiveAvatar(senderUsername, cut.senderAvatar || cut.authorAvatar);
-        const senderNameLive = resolveLiveDisplayName(senderUsername, senderName);
+        const senderAvatar = cut.senderAvatar || cut.authorAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${senderUsername}`;
         const captionText = cut.text || cut.caption || '';
         const isVideo = cut.msgType === 'video' || cut.mediaType === 'video' || (cut.mediaUrl && cut.mediaUrl.match(/\.(mp4|webm|mov)/i));
         const isWatched = watchedSet.has(realCutId);
@@ -5650,7 +5467,7 @@
                 <div onclick="openUserProfile('${senderUsername}')" class="flex items-center gap-2 cursor-pointer">
                   <img src="${senderAvatar}" class="w-9 h-9 rounded-full object-cover border-2 border-emerald-400">
                   <div>
-                    <p class="font-extrabold text-xs drop-shadow hover:underline">${escapeHtml(senderNameLive)}</p>
+                    <p class="font-extrabold text-xs drop-shadow hover:underline">${escapeHtml(senderName)}</p>
                     <p class="text-[11px] text-emerald-300 drop-shadow" dir="ltr">@${escapeHtml(senderUsername)}</p>
                   </div>
                 </div>
@@ -5931,12 +5748,16 @@
       const comments = cut.comments.map(c => ({ ...c, _cid: c.id || String(c.createdAt) }));
       const topLevel = comments.filter(c => !c.parentCommentId);
 
+      const resolveAvatar = (username, fallback) => {
+        const u = allUsers.find(x => x.username === username);
+        return (u && u.avatar) || fallback || (`https://api.dicebear.com/7.x/avataaars/svg?seed=${username || 'user'}`);
+      };
+
       box.innerHTML = topLevel.map(c => {
         const replies = comments.filter(r => r.parentCommentId === c._cid);
         const isExpanded = Boolean(expandedCommentsMap[c._cid]);
         const canDelete = c.authorUsername === currentUser.username;
-        const cAvatar = resolveLiveAvatar(c.authorUsername, c.authorAvatar);
-        const cName = resolveLiveDisplayName(c.authorUsername, c.authorName);
+        const cAvatar = resolveAvatar(c.authorUsername, c.authorAvatar);
 
         let mediaHtml = '';
         if (c.mediaType === 'image' && c.mediaUrl) {
@@ -5950,8 +5771,7 @@
         const repliesHtml = (replies.length && isExpanded)
           ? replies.map(r => {
               const canDelReply = r.authorUsername === currentUser.username;
-              const rAvatar = resolveLiveAvatar(r.authorUsername, r.authorAvatar);
-              const rName = resolveLiveDisplayName(r.authorUsername, r.authorName);
+              const rAvatar = resolveAvatar(r.authorUsername, r.authorAvatar);
               let rMedia = '';
               if (r.mediaType === 'image' && r.mediaUrl) rMedia = `<img src="${r.mediaUrl}" onclick="event.stopPropagation(); openMediaLightbox('${r.mediaUrl}', 'image')" class="rounded-lg max-h-32 object-cover mt-1 cursor-pointer">`;
               else if (r.mediaType === 'custom_sticker' && r.mediaUrl) rMedia = `<img src="${r.mediaUrl}" class="w-14 h-14 rounded-lg object-cover mt-1">`;
@@ -5963,7 +5783,7 @@
                     <img onclick="closeModal('cut-comments-modal'); openUserProfile('${r.authorUsername}')" src="${rAvatar}" class="w-6 h-6 rounded-full object-cover shrink-0 cursor-pointer mt-0.5">
                     <div class="flex-1 min-w-0">
                       <div class="flex items-center justify-between">
-                        <button onclick="closeModal('cut-comments-modal'); openUserProfile('${r.authorUsername}')" class="font-bold text-[10px] text-brand-700 dark:text-emerald-400 hover:underline">${escapeHtml(rName)}</button>
+                        <button onclick="closeModal('cut-comments-modal'); openUserProfile('${r.authorUsername}')" class="font-bold text-[10px] text-brand-700 dark:text-emerald-400 hover:underline">${escapeHtml(r.authorName)}</button>
                         ${canDelReply ? `<button onclick="deleteCutComment('${r._cid}')" class="text-[10px] text-zinc-400 hover:text-red-500"><i class="fas fa-trash"></i></button>` : ''}
                       </div>
                       ${r.text ? `<p class="text-[11px]">${formatMentionsHtml(r.text)}</p>` : ''}
@@ -5988,7 +5808,7 @@
               <img onclick="closeModal('cut-comments-modal'); openUserProfile('${c.authorUsername}')" src="${cAvatar}" class="w-8 h-8 rounded-full object-cover shrink-0 cursor-pointer mt-0.5">
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between">
-                  <button onclick="closeModal('cut-comments-modal'); openUserProfile('${c.authorUsername}')" class="font-bold text-[11px] text-brand-700 dark:text-emerald-400 hover:underline">${escapeHtml(cName)}</button>
+                  <button onclick="closeModal('cut-comments-modal'); openUserProfile('${c.authorUsername}')" class="font-bold text-[11px] text-brand-700 dark:text-emerald-400 hover:underline">${escapeHtml(c.authorName)}</button>
                   <div class="flex items-center gap-2">
                     <button onclick="startCommentReply('${c._cid}', '${escapeHtml(c.authorName)}')" class="text-[10px] text-zinc-500 hover:text-brand-700 font-bold">رد</button>
                     ${canDelete ? `<button onclick="deleteCutComment('${c._cid}')" class="text-[10px] text-zinc-400 hover:text-red-500" title="حذف"><i class="fas fa-trash"></i></button>` : ''}
@@ -6062,19 +5882,18 @@
       if (selectedCommentFile) {
         showToast("جاري رفع صورة التعليق...");
         try {
-          const up = await uploadToCloudinary(selectedCommentFile);
+          const up = await uploadMedia(selectedCommentFile);
           mediaUrl = up.url;
         } catch (e) {
-          mediaUrl = await compressImageToDataURL(selectedCommentFile, 280, 0.8);
+          console.error(e);
+          showToast("تعذر رفع صورة التعليق: " + (e.message || ''));
+          return;
         }
         mediaType = 'image';
       }
 
       input.value = '';
       await appendCommentToActiveCut({ text, mediaUrl, mediaType });
-      if (text && typeof textMentionsDerAi === 'function' && textMentionsDerAi(text) && activeCutForComment) {
-        pushDerAiCommentReply(extractDerAiQuestion(text), activeCutForComment);
-      }
     };
 
     window.sendCutStickerComment = async (sticker) => {
@@ -6109,9 +5928,9 @@
           <div class="bg-white dark:bg-zinc-900 p-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 space-y-2">
             <div class="flex items-center justify-between">
               <div onclick="openUserProfile('${p.authorUsername}')" class="flex items-center gap-2 cursor-pointer">
-                <img src="${resolveLiveAvatar(p.authorUsername, p.authorAvatar)}" class="w-8 h-8 rounded-full object-cover">
+                <img src="${p.authorAvatar}" class="w-8 h-8 rounded-full object-cover">
                 <div>
-                  <p class="text-xs font-extrabold hover:underline">${escapeHtml(resolveLiveDisplayName(p.authorUsername, p.authorName))}</p>
+                  <p class="text-xs font-extrabold hover:underline">${escapeHtml(p.authorName)}</p>
                   <p class="text-[10px] text-zinc-400" dir="ltr">@${escapeHtml(p.authorUsername)}</p>
                 </div>
               </div>
@@ -6154,9 +5973,9 @@
       const items = allStories.map(s => `
         <button onclick="viewStory('${s.id}')" class="flex flex-col items-center shrink-0 space-y-1">
           <div class="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-brand-800 to-emerald-400">
-            <img src="${resolveLiveAvatar(s.authorUsername, s.authorAvatar)}" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900">
+            <img src="${s.authorAvatar}" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900">
           </div>
-          <span class="text-[10px] font-bold max-w-[54px] truncate">${escapeHtml(resolveLiveDisplayName(s.authorUsername, s.authorName))}</span>
+          <span class="text-[10px] font-bold max-w-[54px] truncate">${escapeHtml(s.authorName)}</span>
         </button>
       `).join('');
 
@@ -6165,8 +5984,8 @@
 
     function renderStoryViewerDetails(story) {
       if (!story || !currentUser) return;
-      document.getElementById('story-view-avatar').src = resolveLiveAvatar(story.authorUsername, story.authorAvatar);
-      document.getElementById('story-view-name').textContent = resolveLiveDisplayName(story.authorUsername, story.authorName);
+      document.getElementById('story-view-avatar').src = story.authorAvatar;
+      document.getElementById('story-view-name').textContent = story.authorName;
       document.getElementById('story-view-time').textContent = new Date(story.createdAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
 
       const capEl = document.getElementById('story-view-caption');
@@ -6997,13 +6816,16 @@
 
       try {
         let avatar = currentUser.avatar;
+        let avatarUploadFailed = false;
         if (file) {
           btn.textContent = "جاري تحديث الصورة...";
           try {
-            const up = await uploadToCloudinary(file);
+            const up = await uploadMedia(file);
             avatar = up.url;
-          } catch (cloudErr) {
-            avatar = await compressImageToDataURL(file, 300, 0.82);
+          } catch (uploadError) {
+            // تُحفظ بقية التعديلات مع الإبقاء على الصورة الحالية، دون data URL.
+            console.error(uploadError);
+            avatarUploadFailed = true;
           }
         }
 
@@ -7014,7 +6836,9 @@
         renderMissionsModal();
         fileInput.value = '';
         closeEditProfilePage();
-        showToast("تم تحديث ملفك الشخصي وصورتك بنجاح");
+        showToast(avatarUploadFailed
+          ? "تم حفظ الاسم والنبذة، لكن تعذر رفع الصورة وبقيت الصورة الحالية"
+          : "تم تحديث ملفك الشخصي وصورتك بنجاح");
       } catch (e) {
         console.error(e);
         showToast("تعذر حفظ التعديلات: " + (e.message || "حاول مرة أخرى"));
@@ -7061,13 +6885,5 @@
       } catch (e) {}
     }
   </script>
-  <script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
-  }
-</script>
-</body>
-</html>
-
 </body>
 </html>
