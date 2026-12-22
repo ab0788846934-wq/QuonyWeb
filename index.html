@@ -158,82 +158,148 @@
   <!-- حاوية التطبيق الرئيسية -->
   <div id="app" class="app-shell bg-white dark:bg-zinc-950 shadow-2xl flex flex-col overflow-hidden border-x border-zinc-200/80 dark:border-zinc-800/80">
 
-    <!-- ==================== 1. شاشة تسجيل الدخول / إنشاء حساب (خلفية بيضاء بأسلوب عصري) ==================== -->
+    <!-- ==================== 1. شاشة تسجيل الدخول / إنشاء حساب ==================== -->
     <div id="auth-screen" class="flex-1 flex flex-col justify-between p-5 bg-white text-zinc-900 z-50 overflow-y-auto">
-      <div class="pt-4 text-center">
-        <h1 class="text-3xl font-extrabold tracking-tight text-zinc-950">Quony</h1>
-        <p class="text-zinc-500 text-xs mt-1">سجّل دخولك أو أنشئ حسابك لمتابعة الأصدقاء وCuts</p>
-      </div>
 
-      <div class="bg-white border border-zinc-200 rounded-3xl p-4 my-3 shadow-sm">
-        <div class="grid grid-cols-2 gap-1.5 bg-zinc-100 p-1 rounded-xl mb-3.5">
-          <button id="tab-login-btn" onclick="switchAuthTab('login')" class="py-1.5 rounded-lg text-xs font-extrabold bg-zinc-950 text-white transition">تسجيل الدخول</button>
-          <button id="tab-register-btn" onclick="switchAuthTab('register')" class="py-1.5 rounded-lg text-xs font-extrabold text-zinc-600 hover:text-zinc-950 transition">إنشاء حساب</button>
+      <!-- بوابة الترحيب -->
+      <div id="auth-welcome" class="flex-1 flex flex-col justify-between min-h-full">
+        <div class="pt-8 flex flex-col items-center text-center space-y-3">
+          <img src="https://i.ibb.co/mCf6cFTf/Picsart-26-12-20-21-37-22-169.png" alt="Quony" class="w-24 h-24 object-contain bg-transparent">
+          <div>
+            <h1 class="text-3xl font-extrabold tracking-tight text-zinc-950">Quony</h1>
+            <p class="text-zinc-500 text-xs mt-1.5 px-4 leading-relaxed">تواصل، قصص، Cuts وغرف مباشرة — مجتمع واحد بأسلوب عصري</p>
+          </div>
         </div>
 
-        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-2.5">
+        <div class="space-y-3 pb-2">
+          <button type="button" id="auth-go-login" onclick="openAuthLogin()" class="w-full py-3 rounded-2xl bg-brand-800 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md transition">تسجيل الدخول</button>
+          <button type="button" id="auth-go-register" onclick="openAuthRegister()" class="w-full py-3 rounded-2xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 font-extrabold text-sm border border-zinc-200 transition">إنشاء حساب</button>
+
+          <div class="pt-1 space-y-2">
+            <label class="flex items-start gap-2 text-[11px] text-zinc-600 px-1">
+              <input type="checkbox" id="auth-privacy-agree" checked class="mt-0.5 accent-brand-700 w-3.5 h-3.5 shrink-0" onchange="updateAuthWelcomeButtons()">
+              <span>أوافق على <button type="button" onclick="openAuthPrivacy()" class="text-brand-800 font-extrabold underline">سياسة الخصوصية</button> الخاصة بـ Quony وأتعهد بالالتزام بقواعد المجتمع.</span>
+            </label>
+            <button type="button" onclick="openAuthPrivacy()" class="w-full py-2 rounded-xl text-[11px] font-bold text-zinc-500 hover:text-brand-800 hover:bg-zinc-50 transition">قراءة سياسة الخصوصية</button>
+          </div>
+
+          <div id="saved-accounts-box" class="mt-1 pt-2.5 border-t border-zinc-200 hidden">
+            <p class="text-[10px] font-bold text-zinc-500 mb-1.5">الحسابات المحفوظة على هذا الجهاز:</p>
+            <div id="saved-accounts-list" class="flex gap-2 overflow-x-auto no-scrollbar"></div>
+          </div>
+
+          <p class="text-center text-[11px] text-zinc-400 pt-2">تطوير <span class="font-bold text-zinc-700">Booder</span> • Quony © 2026</p>
+        </div>
+      </div>
+
+      <!-- تسجيل الدخول -->
+      <div id="auth-login-panel" class="hidden flex-1 flex flex-col min-h-full">
+        <div class="flex items-center gap-2 pt-1 pb-3">
+          <button type="button" onclick="backToAuthWelcome()" class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-xs"><i class="fas fa-arrow-right"></i></button>
+          <h2 class="text-sm font-extrabold text-zinc-900">تسجيل الدخول</h2>
+        </div>
+        <div class="flex flex-col items-center mb-4">
+          <img src="https://i.ibb.co/mCf6cFTf/Picsart-26-12-20-21-37-22-169.png" alt="Quony" class="w-16 h-16 object-contain bg-transparent">
+        </div>
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-3 flex-1">
           <div>
             <label class="block text-[11px] font-bold text-zinc-600 mb-1">البريد الإلكتروني أو اسم المستخدم</label>
-            <input type="text" id="login-identifier" required placeholder="example@quony.com" class="w-full px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-zinc-900">
+            <input type="text" id="login-identifier" required placeholder="example@quony.com" class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20">
           </div>
           <div>
             <label class="block text-[11px] font-bold text-zinc-600 mb-1">كلمة المرور</label>
-            <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-zinc-900">
+            <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20">
           </div>
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white font-extrabold text-xs shadow-sm transition mt-1.5">تسجيل الدخول</button>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-brand-800 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md transition mt-2">دخول إلى Quony</button>
+          <button type="button" onclick="openAuthRegister()" class="w-full text-center text-[11px] font-bold text-brand-800 py-1">ليس لديك حساب؟ إنشاء حساب</button>
         </form>
+      </div>
 
-        <form id="register-form" onsubmit="handleRegister(event)" class="space-y-2 hidden">
-          <div class="flex items-center gap-2.5 mb-1.5">
+      <!-- إنشاء حساب -->
+      <div id="auth-register-panel" class="hidden flex-1 flex flex-col min-h-full">
+        <div class="flex items-center gap-2 pt-1 pb-3">
+          <button type="button" onclick="backToAuthWelcome()" class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-xs"><i class="fas fa-arrow-right"></i></button>
+          <h2 class="text-sm font-extrabold text-zinc-900">إنشاء حساب جديد</h2>
+        </div>
+
+        <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3 pb-4">
+          <div class="bg-zinc-50 border border-zinc-200 rounded-3xl p-4 flex flex-col items-center gap-2">
             <div class="relative">
-              <img id="reg-avatar-preview" src="https://api.dicebear.com/7.x/avataaars/svg?seed=QuonyUser" class="w-12 h-12 rounded-full object-cover border-2 border-zinc-900 bg-zinc-100">
-              <label for="reg-avatar-file" class="absolute -bottom-1 -left-1 w-5 h-5 bg-zinc-950 text-white rounded-full flex items-center justify-center text-[10px] cursor-pointer shadow">
+              <img id="reg-avatar-preview" src="https://api.dicebear.com/7.x/avataaars/svg?seed=QuonyUser" class="w-20 h-20 rounded-full object-cover border-2 border-brand-700 bg-white shadow-sm">
+              <label for="reg-avatar-file" class="absolute -bottom-1 -left-1 w-7 h-7 bg-brand-800 text-white rounded-full flex items-center justify-center text-[11px] cursor-pointer shadow-md border-2 border-white">
                 <i class="fas fa-camera"></i>
               </label>
               <input type="file" id="reg-avatar-file" accept="image/*" class="hidden" onchange="previewRegAvatar(event)">
             </div>
-            <div class="flex-1">
-              <p class="text-[11px] font-bold text-zinc-800">صورة الملف الشخصي</p>
-              <p class="text-[10px] text-zinc-500">اختر صورة من جهازك أو اترك الافتراضية</p>
-            </div>
+            <p class="text-[11px] font-bold text-zinc-700">صورة الملف الشخصي</p>
+            <p class="text-[10px] text-zinc-500 text-center">اختر صورة من جهازك أو اترك الافتراضية</p>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="block text-[10px] font-bold text-zinc-600 mb-1">الاسم الظاهر *</label>
-              <input type="text" id="reg-displayname" required placeholder="أحمد" class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-zinc-900">
+              <input type="text" id="reg-displayname" required placeholder="أحمد" class="w-full px-3 py-2.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20">
             </div>
             <div>
-              <label class="block text-[10px] font-bold text-zinc-600 mb-1">اسم المستخدم (فريد) *</label>
-              <input type="text" id="reg-username" required placeholder="ahmed_99" class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-zinc-900" dir="ltr">
+              <label class="block text-[10px] font-bold text-zinc-600 mb-1">اسم المستخدم *</label>
+              <input type="text" id="reg-username" required placeholder="ahmed_99" class="w-full px-3 py-2.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20" dir="ltr">
             </div>
           </div>
 
           <div>
             <label class="block text-[10px] font-bold text-zinc-600 mb-1">البريد الإلكتروني *</label>
-            <input type="email" id="reg-email" required placeholder="name@email.com" class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-zinc-900" dir="ltr">
+            <input type="email" id="reg-email" required placeholder="name@email.com" class="w-full px-3 py-2.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20" dir="ltr">
           </div>
 
           <div>
             <label class="block text-[10px] font-bold text-zinc-600 mb-1">كلمة المرور *</label>
-            <input type="password" id="reg-password" required minlength="6" placeholder="6 أحرف على الأقل" class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-zinc-900">
+            <input type="password" id="reg-password" required minlength="6" placeholder="6 أحرف على الأقل" class="w-full px-3 py-2.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20">
           </div>
 
           <div>
             <label class="block text-[10px] font-bold text-zinc-600 mb-1">البايو (نبذة عنك)</label>
-            <input type="text" id="reg-bio" placeholder="أهلاً بكم في حسابي على Quony..." class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-zinc-900">
+            <input type="text" id="reg-bio" placeholder="أهلاً بكم في حسابي على Quony..." class="w-full px-3 py-2.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20">
           </div>
 
-          <button type="submit" id="reg-submit-btn" class="w-full py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white font-extrabold text-xs shadow-sm transition mt-1">إنشاء الحساب الآن</button>
+          <button type="submit" id="reg-submit-btn" class="w-full py-3 rounded-2xl bg-brand-800 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md transition">إنشاء الحساب الآن</button>
+          <button type="button" onclick="openAuthLogin()" class="w-full text-center text-[11px] font-bold text-brand-800 py-1">لديك حساب؟ تسجيل الدخول</button>
         </form>
-
-        <div id="saved-accounts-box" class="mt-3 pt-2.5 border-t border-zinc-200 hidden">
-          <p class="text-[10px] font-bold text-zinc-500 mb-1.5">الحسابات المحفوظة على هذا الجهاز:</p>
-          <div id="saved-accounts-list" class="flex gap-2 overflow-x-auto no-scrollbar"></div>
-        </div>
       </div>
 
-      <p class="text-center text-[11px] text-zinc-400">تطوير <span class="font-bold text-zinc-700">Booder</span> • Quony © 2026</p>
+      <!-- سياسة الخصوصية -->
+      <div id="auth-privacy-panel" class="hidden flex-1 flex flex-col min-h-full">
+        <div class="flex items-center gap-2 pt-1 pb-3 shrink-0">
+          <button type="button" onclick="backToAuthWelcome()" class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-xs"><i class="fas fa-arrow-right"></i></button>
+          <h2 class="text-sm font-extrabold text-zinc-900">سياسة الخصوصية • Quony</h2>
+        </div>
+        <div class="flex-1 overflow-y-auto space-y-3 text-[11px] leading-relaxed text-zinc-700 pb-4 no-scrollbar">
+          <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3 space-y-2">
+            <p class="font-extrabold text-zinc-900 text-xs">1) جمع البيانات</p>
+            <p>نجمع معلومات الحساب (الاسم، اسم المستخدم، البريد، الصورة، البايو) والمحتوى الذي تنشره داخل التطبيق لتحسين التجربة وإدارة المجتمع.</p>
+          </div>
+          <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3 space-y-2">
+            <p class="font-extrabold text-zinc-900 text-xs">2) استخدام البيانات</p>
+            <p>تُستخدم بياناتك لتشغيل الخدمات (الدردشة، Cuts، القصص، الإشعارات) وحماية المنصة من الإساءة والاحتيال والمحتوى المخالف.</p>
+          </div>
+          <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3 space-y-2">
+            <p class="font-extrabold text-zinc-900 text-xs">3) المشاركة مع الآخرين</p>
+            <p>ما تنشره للعامة قد يراه مستخدمون آخرون. الرسائل الخاصة مخصصة للمستلمين، مع احتفاظ الإدارة بحق المراجعة عند البلاغات أو المخالفات.</p>
+          </div>
+          <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3 space-y-2">
+            <p class="font-extrabold text-zinc-900 text-xs">4) المحتوى الممنوع</p>
+            <p>يُمنع المحتوى الإباحي والعُري والتنمر والاحتيال وخطاب الكراهية. المخالفة قد تؤدي لإغلاق الحساب وإجراءات قانونية عند الاقتضاء.</p>
+          </div>
+          <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3 space-y-2">
+            <p class="font-extrabold text-zinc-900 text-xs">5) الأمان</p>
+            <p>احرص على كلمة مرور قوية ولا تشارك بيانات دخولك. أبلغ عن أي حساب مشبوه عبر أدوات الإبلاغ داخل التطبيق.</p>
+          </div>
+          <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3 space-y-2">
+            <p class="font-extrabold text-zinc-900 text-xs">6) التواصل</p>
+            <p>للاستفسارات راسل الحساب الرسمي للنظام داخل Quony. بتسجيلك فإنك توافق على هذه السياسة وقواعد المجتمع.</p>
+          </div>
+          <button type="button" onclick="agreeAuthPrivacy()" class="w-full py-3 rounded-2xl bg-brand-800 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md transition">موافق على سياسة الخصوصية</button>
+        </div>
+      </div>
     </div>
 
     <!-- ==================== 2. واجهة التطبيق الرئيسية ==================== -->
@@ -2036,16 +2102,27 @@
     }
 
 
-    function resolveUserProfile(username, fallback = {}) {
+        function resolveUserProfile(username, fallback = {}) {
       const uname = username || fallback.username || fallback.senderUsername || fallback.authorUsername || '';
       const u = uname ? allUsers.find(x => x.username === uname) : null;
       const seed = uname || 'user';
       const fallbackName = fallback.displayName || fallback.senderName || fallback.authorName || uname || 'مستخدم';
       const fallbackAvatar = fallback.avatar || fallback.senderAvatar || fallback.authorAvatar || (`https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}`);
+      if (u && u.accountDisabled) {
+        return {
+          username: uname || 'user',
+          displayName: 'مستخدم Quony',
+          avatar: (u.avatar) ? u.avatar : fallbackAvatar,
+          bio: 'تم اغلاق هذا الحساب عن طريق إدارة كيوني لمخالفته قواعد كيوني',
+          accountDisabled: true
+        };
+      }
       return {
         username: uname || 'user',
         displayName: (u && u.displayName) ? u.displayName : fallbackName,
-        avatar: (u && u.avatar) ? u.avatar : fallbackAvatar
+        avatar: (u && u.avatar) ? u.avatar : fallbackAvatar,
+        bio: (u && typeof u.bio === 'string') ? u.bio : (fallback.bio || ''),
+        accountDisabled: false
       };
     }
 
@@ -2710,12 +2787,18 @@
         ? {
             accountDisabled: true,
             disabledAt: Date.now(),
-            disabledReason: 'تم تعطيل حسابك لمخالفة قوانين كيوني'
+            disabledReason: 'تم تعطيل حسابك لمخالفة قوانين كيوني',
+            previousDisplayName: u.displayName || '',
+            previousBio: u.bio || '',
+            displayName: 'مستخدم Quony',
+            bio: 'تم اغلاق هذا الحساب عن طريق إدارة كيوني لمخالفته قواعد كيوني'
           }
         : {
             accountDisabled: false,
             disabledAt: null,
-            disabledReason: ''
+            disabledReason: '',
+            displayName: u.previousDisplayName || u.displayName || selectedProfileUsername,
+            bio: (typeof u.previousBio === 'string' ? u.previousBio : (u.bio || ''))
           };
 
       await updateDoc(doc(db, 'users', selectedProfileUsername), payload);
@@ -3080,7 +3163,9 @@
       document.getElementById('target-profile-avatar').src = userObj.avatar;
       document.getElementById('target-profile-name').textContent = userObj.displayName;
       document.getElementById('target-profile-username').textContent = '@' + userObj.username;
-      document.getElementById('target-profile-bio').textContent = userObj.bio || '';
+      const resolvedTarget = resolveUserProfile(username, userObj);
+      document.getElementById('target-profile-name').textContent = resolvedTarget.displayName;
+      document.getElementById('target-profile-bio').textContent = resolvedTarget.bio || userObj.bio || '';
 
       const userPosts = allPosts.filter(p => p.authorUsername === username);
       const userCuts = allCuts.filter(c => (c.senderUsername || c.authorUsername) === username);
@@ -3573,12 +3658,65 @@
 
     // ==================== المصادقة والحسابات ====================
     window.switchAuthTab = (tab) => {
-      const isLogin = tab === 'login';
-      document.getElementById('login-form').classList.toggle('hidden', !isLogin);
-      document.getElementById('register-form').classList.toggle('hidden', isLogin);
-      document.getElementById('tab-login-btn').className = isLogin ? "py-1.5 rounded-lg text-xs font-extrabold bg-zinc-950 text-white transition" : "py-1.5 rounded-lg text-xs font-extrabold text-zinc-600 hover:text-zinc-950 transition";
-      document.getElementById('tab-register-btn').className = !isLogin ? "py-1.5 rounded-lg text-xs font-extrabold bg-zinc-950 text-white transition" : "py-1.5 rounded-lg text-xs font-extrabold text-zinc-600 hover:text-zinc-950 transition";
+      // توافق مع الاستدعاءات القديمة
+      if (tab === 'login') openAuthLogin();
+      else openAuthRegister();
     };
+
+    function showAuthPanel(panelId) {
+      ['auth-welcome', 'auth-login-panel', 'auth-register-panel', 'auth-privacy-panel'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+      const target = document.getElementById(panelId);
+      if (target) target.classList.remove('hidden');
+    }
+
+    window.backToAuthWelcome = () => {
+      showAuthPanel('auth-welcome');
+      updateAuthWelcomeButtons();
+    };
+
+    window.updateAuthWelcomeButtons = () => {
+      const agreed = !!(document.getElementById('auth-privacy-agree') && document.getElementById('auth-privacy-agree').checked);
+      ['auth-go-login', 'auth-go-register'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.disabled = !agreed;
+        btn.classList.toggle('opacity-40', !agreed);
+        btn.classList.toggle('pointer-events-none', !agreed);
+      });
+    };
+
+    window.openAuthLogin = () => {
+      const agreed = document.getElementById('auth-privacy-agree')?.checked;
+      if (!agreed) {
+        showToast('يجب الموافقة على سياسة الخصوصية أولاً');
+        return;
+      }
+      showAuthPanel('auth-login-panel');
+    };
+
+    window.openAuthRegister = () => {
+      const agreed = document.getElementById('auth-privacy-agree')?.checked;
+      if (!agreed) {
+        showToast('يجب الموافقة على سياسة الخصوصية أولاً');
+        return;
+      }
+      showAuthPanel('auth-register-panel');
+    };
+
+    window.openAuthPrivacy = () => {
+      showAuthPanel('auth-privacy-panel');
+    };
+
+    window.agreeAuthPrivacy = () => {
+      const chk = document.getElementById('auth-privacy-agree');
+      if (chk) chk.checked = true;
+      updateAuthWelcomeButtons();
+      backToAuthWelcome();
+      showToast('تمت الموافقة على سياسة الخصوصية');
+    };;
 
     window.previewRegAvatar = (e) => {
       const file = e.target.files[0];
@@ -3729,6 +3867,7 @@
       closeSettingsPage();
       hideAccountDisabledScreen();
       hideSystemMessagePage();
+      try { backToAuthWelcome(); } catch (e) {}
       localStorage.removeItem('quony_active_user');
       if (!keepSaved) {
         // إبقاء الحسابات المحفوظة لكن إزالة النشط فقط (السلوك الحالي)
@@ -5055,6 +5194,35 @@
           lastMessageAt: now,
           unreadCount: 0
         }, { merge: true });
+
+        // رد تلقائي عند مراسلة حساب النظام
+        if (
+          activeChat.peerUsername === SYSTEM_ADMIN_USERNAME &&
+          currentUser.username !== SYSTEM_ADMIN_USERNAME &&
+          !payload._isSystemAutoReply
+        ) {
+          try {
+            const autoText = 'اهلا وسهلا.. شكرا لك على الارسال سيتم الرد بأقرب وقت';
+            const adminUser = allUsers.find(u => u.username === SYSTEM_ADMIN_USERNAME) || {};
+            await addDoc(collection(db, "chats", activeChat.id, "messages"), {
+              msgType: 'text',
+              text: autoText,
+              senderUsername: SYSTEM_ADMIN_USERNAME,
+              senderName: adminUser.displayName || 'Quony',
+              senderAvatar: adminUser.avatar || '',
+              reactions: {},
+              createdAt: serverTimestamp(),
+              clientCreatedAt: Date.now() + 1,
+              _systemAutoReply: true
+            });
+            await setDoc(doc(db, "users", currentUser.username, "dm_threads", SYSTEM_ADMIN_USERNAME), {
+              lastText: autoText,
+              lastMessageAt: Date.now() + 1
+            }, { merge: true });
+          } catch (autoErr) {
+            console.warn('system auto-reply failed', autoErr);
+          }
+        }
       }
 
       recordRoomMessageForPoints();
@@ -5160,7 +5328,12 @@
       input.value = '';
       input.style.height = 'auto';
       document.getElementById('chat-mention-suggestions').classList.add('hidden');
+      // أبقِ لوحة المفاتيح مفتوحة للكتابة التالية
+      try { input.focus({ preventScroll: true }); } catch (e) { try { input.focus(); } catch (e2) {} }
       await pushMessageToChat({ msgType: 'text', text });
+      try { input.focus({ preventScroll: true }); } catch (e) { try { input.focus(); } catch (e2) {} }
+      setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) {} }, 30);
+      setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) {} }, 120);
     };
 
 
@@ -5209,6 +5382,8 @@
         input.setSelectionRange(pos, pos);
       } catch (e) {}
       if (typeof autoResizeChatInput === 'function') autoResizeChatInput(input);
+      const panel = document.getElementById('stickers-panel');
+      if (panel) panel.classList.add('hidden');
     };
 
     window.openAdminEmojisPage = () => {
@@ -7516,16 +7691,18 @@
       if (!isSystemAdmin() || !username || username === SYSTEM_ADMIN_USERNAME) return;
       const ok = await showConfirm(`إغلاق حساب @${username} بسبب البلاغ؟`, { title: 'إغلاق الحساب', okText: 'إغلاق', cancelText: 'إلغاء' });
       if (!ok) return;
-      await updateDoc(doc(db, 'users', username), {
+      const u = allUsers.find(x => x.username === username);
+      const payload = {
         accountDisabled: true,
         disabledAt: Date.now(),
-        disabledReason: 'تم تعطيل حسابك لمخالفة قوانين كيوني'
-      });
-      const u = allUsers.find(x => x.username === username);
-      if (u) {
-        u.accountDisabled = true;
-        u.disabledReason = 'تم تعطيل حسابك لمخالفة قوانين كيوني';
-      }
+        disabledReason: 'تم تعطيل حسابك لمخالفة قوانين كيوني',
+        previousDisplayName: (u && u.displayName) || '',
+        previousBio: (u && u.bio) || '',
+        displayName: 'مستخدم Quony',
+        bio: 'تم اغلاق هذا الحساب عن طريق إدارة كيوني لمخالفته قواعد كيوني'
+      };
+      await updateDoc(doc(db, 'users', username), payload);
+      if (u) Object.assign(u, payload);
       if (reportId) {
         await updateDoc(doc(db, 'reports', reportId), {
           status: 'closed',
@@ -7748,6 +7925,7 @@
       document.documentElement.classList.add('dark');
     }
     renderSavedAccounts();
+    try { updateAuthWelcomeButtons(); } catch (e) {}
     const activeSaved = localStorage.getItem('quony_active_user');
     if (activeSaved) {
       try {
