@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <link rel="icon" type="image/png" href="file_000000000fa082108e2f8a95e706a656.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Quony - تواصل اجتماعي</title>
@@ -16,15 +15,15 @@
           fontFamily: { sans: ['Cairo', 'sans-serif'] },
           colors: {
             brand: {
-              50: '#ecfdf5',
-              100: '#d1fae5',
-              200: '#a7f3d0',
-              500: '#10b981',
-              600: '#059669',
-              700: '#047857',
-              800: '#065f46',
-              900: '#064e3b',
-              950: '#022c22',
+              50: '#f0fdf7',
+              100: '#ddf8eb',
+              200: '#b8efd5',
+              500: '#5CDCA4',
+              600: '#45c98f',
+              700: '#30b77b',
+              800: '#239b66',
+              900: '#1b7d53',
+              950: '#105437',
             }
           }
         }
@@ -33,6 +32,10 @@
   </script>
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    button, a, input, textarea, select, .nav-btn, [role=button] { transition: color .08s ease, background-color .08s ease, border-color .08s ease, box-shadow .1s ease, transform .1s cubic-bezier(.2,.8,.2,1), opacity .08s ease; }
+    button:active, [role=button]:active { transform: scale(.97); }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+    html { scroll-behavior: smooth; }
     html, body {
       width: 100%;
       height: 100%;
@@ -47,11 +50,22 @@
     body.dark, .dark body {
       background: #09090b;
     }
+
+    .chat-audio-player { width: min(16rem, 72vw); display: flex; align-items: center; gap: .65rem; padding: .6rem .7rem; border-radius: 1rem; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(10px); }
+    .chat-audio-player.received { background: rgba(92,220,164,.10); border-color: rgba(92,220,164,.24); }
+    .chat-audio-play { width: 2.35rem; height: 2.35rem; flex: 0 0 auto; border-radius: 999px; display: grid; place-items: center; background: #5CDCA4; color: #123b2b; box-shadow: 0 5px 16px rgba(28,153,100,.22); }
+    .chat-audio-track { min-width: 0; flex: 1; }
+    .chat-audio-wave { height: 1.2rem; display: flex; align-items: center; gap: 2px; opacity: .8; }
+    .chat-audio-wave i { display: block; width: 3px; min-height: 4px; border-radius: 4px; background: currentColor; opacity: .7; }
+    .chat-audio-seek { width: 100%; height: 4px; display: block; margin: .4rem 0 .2rem; accent-color: #5CDCA4; cursor: pointer; }
+    .chat-audio-meta { display: flex; justify-content: space-between; gap: .4rem; font-size: 9px; opacity: .78; }
+    .chat-audio-element { display: none; }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .cut-snap-container { scroll-snap-type: y mandatory; }
     .cut-snap-item { scroll-snap-align: start; scroll-snap-stop: always; }
-    .swipe-msg-target { transition: transform 0.16s ease-out; touch-action: pan-y; }
+    .swipe-msg-target { transition: transform 0.1s ease-out; touch-action: pan-y; }
     @keyframes heartPop {
       0% { transform: scale(0.3); opacity: 0; }
       40% { transform: scale(1.25); opacity: 1; }
@@ -63,18 +77,18 @@
       z-index: 40;
     }
     @keyframes tabSlideFromRight {
-      from { opacity: 0.35; transform: translateX(-18px); }
+      from { opacity: 0.35; transform: translateX(-12px); }
       to { opacity: 1; transform: translateX(0); }
     }
     @keyframes tabSlideFromLeft {
-      from { opacity: 0.35; transform: translateX(18px); }
+      from { opacity: 0.35; transform: translateX(12px); }
       to { opacity: 1; transform: translateX(0); }
     }
     .tab-anim-from-right {
-      animation: tabSlideFromRight 0.28s ease-out;
+      animation: tabSlideFromRight 0.16s ease-out;
     }
     .tab-anim-from-left {
-      animation: tabSlideFromLeft 0.28s ease-out;
+      animation: tabSlideFromLeft 0.16s ease-out;
     }
 
     /* إطار التطبيق يتكيّف مع كل الشاشات */
@@ -1320,7 +1334,6 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, onSnapshot, arrayUnion, arrayRemove, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-    import { getStorage, ref as storageRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCEq5xQlck43txYVAQ6Wa7ZoWsDo8BoJOg",
@@ -1334,10 +1347,11 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-    const storage = getStorage(app);
 
-    const DEFAULT_CLOUDINARY_CLOUD_NAME = "ek9jl6eg";
-    const DEFAULT_CLOUDINARY_UPLOAD_PRESET = "quony_upload";
+    const MESSAGE_CLOUDINARY_CLOUD_NAME = "wfwaxyds";
+    const MESSAGE_CLOUDINARY_UPLOAD_PRESET = "images_uploud";
+    const CONTENT_CLOUDINARY_CLOUD_NAME = "ek9jl6eg";
+    const CONTENT_CLOUDINARY_UPLOAD_PRESET = "quony_upload";
     const CUTS_STREAM_CHAT_ID = "cuts_global_stream";
     const QUICK_EMOJIS = ['👍', '❤️', '😂', '🔥', '😮', '😢'];
     const MAIN_SWIPE_TABS = ['home', 'cuts', 'friends', 'profile'];
@@ -1375,6 +1389,7 @@
     let allNotifications = [];
     let dmThreadsMap = {};
     let currentChatMessages = [];
+    const chatMessagesCache = new Map();
     let replyingToMessage = null;
     let activeChat = null;
     let chatUnsubscribe = null;
@@ -1461,42 +1476,24 @@
     };
 
 
-    function getCloudinaryConfig() {
-      // الحساب والـ preset المحددان للموقع؛ لا تستخدم أي إعداد قديم محفوظ محلياً.
-      return {
-        cloudName: DEFAULT_CLOUDINARY_CLOUD_NAME,
-        uploadPreset: DEFAULT_CLOUDINARY_UPLOAD_PRESET
-      };
+    function getCloudinaryConfig(category = 'content') {
+      const isMessageMedia = category === 'message';
+      return isMessageMedia
+        ? { cloudName: MESSAGE_CLOUDINARY_CLOUD_NAME, uploadPreset: MESSAGE_CLOUDINARY_UPLOAD_PRESET }
+        : { cloudName: CONTENT_CLOUDINARY_CLOUD_NAME, uploadPreset: CONTENT_CLOUDINARY_UPLOAD_PRESET };
     }
 
-    function uploadToCloudinary(file, onProgress) {
+    function uploadToCloudinary(file, onProgress, category = 'content') {
       return new Promise((resolve, reject) => {
-        const { cloudName, uploadPreset } = getCloudinaryConfig();
+        const { cloudName, uploadPreset } = getCloudinaryConfig(category);
         const url = `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`;
         const xhr = new XMLHttpRequest();
         const formData = new FormData();
-        const mediaKind = getMediaKind(file);
-        const mimeType = String(file.type || '').toLowerCase();
-        const extension = mimeType.includes('webm') ? 'webm'
-          : mimeType.includes('ogg') ? 'ogg'
-          : mimeType.includes('quicktime') ? 'mov'
-          : mimeType.includes('png') ? 'png'
-          : mimeType.includes('jpeg') || mimeType.includes('jpg') ? 'jpg'
-          : mimeType.includes('gif') ? 'gif'
-          : mimeType.includes('mp4') ? (mediaKind === 'audio' ? 'm4a' : 'mp4')
-          : mediaKind === 'audio' ? 'mp3'
-          : mediaKind === 'image' ? 'jpg'
-          : 'mp4';
-        const fallbackName = `${mediaKind}-${Date.now()}.${extension}`;
-        const uploadName = file.name && !/^(blob|file)$/i.test(file.name) ? file.name : fallbackName;
-        formData.append('file', file, uploadName);
+        formData.append('file', file);
         formData.append('upload_preset', uploadPreset);
-
         xhr.open('POST', url, true);
         xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable && onProgress) {
-            onProgress(Math.round((e.loaded / e.total) * 100));
-          }
+          if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
         };
         xhr.onload = () => {
           if (xhr.status >= 200 && xhr.status < 300) {
@@ -1511,6 +1508,35 @@
         xhr.onerror = () => reject(new Error("خطأ في الاتصال بالإنترنت أثناء الرفع"));
         xhr.send(formData);
       });
+    }
+
+    // استخدم دائماً بيانات الحساب الحالية بدلاً من النسخ القديمة المحفوظة داخل المحتوى.
+    function withLatestAuthorProfile(record, usernameKey, nameKey, avatarKey) {
+      if (!record) return record;
+      const username = record[usernameKey];
+      const user = username && allUsers.find(u => u.username === username);
+      if (!user) return record;
+      const updated = { ...record, [nameKey]: user.displayName || record[nameKey], [avatarKey]: user.avatar || record[avatarKey] };
+      if (Array.isArray(updated.comments)) updated.comments = updated.comments.map(c => withLatestAuthorProfile(c, 'authorUsername', 'authorName', 'authorAvatar'));
+      if (Array.isArray(updated.replies)) updated.replies = updated.replies.map(c => withLatestAuthorProfile(c, 'authorUsername', 'authorName', 'authorAvatar'));
+      return updated;
+    }
+
+    function refreshContentAuthorProfiles() {
+      allPosts = allPosts.map(p => withLatestAuthorProfile(p, 'authorUsername', 'authorName', 'authorAvatar'));
+      allCuts = allCuts.map(c => withLatestAuthorProfile(c, c.senderUsername ? 'senderUsername' : 'authorUsername', c.senderUsername ? 'senderName' : 'authorName', c.senderUsername ? 'senderAvatar' : 'authorAvatar'));
+      allStories = allStories.map(s => withLatestAuthorProfile(s, 'authorUsername', 'authorName', 'authorAvatar'));
+      currentChatMessages = currentChatMessages.map(m => {
+        const updated = withLatestAuthorProfile(m, 'senderUsername', 'senderName', 'senderAvatar');
+        if (updated.replyTo?.senderUsername) updated.replyTo = withLatestAuthorProfile(updated.replyTo, 'senderUsername', 'senderName', 'senderAvatar');
+        return updated;
+      });
+      renderPostsFeed();
+      syncCutsOverlayAndFeed(true);
+      renderStoriesBar();
+      if (activeStoryId) { const story = allStories.find(x => x.id === activeStoryId); if (story) renderStoryViewerDetails(story); }
+      if (activeChat && currentChatMessages.length) renderChatMessages(currentChatMessages);
+      if (activeCutForComment) renderCutCommentsList();
     }
 
     function compressImageToDataURL(file, maxSize = 640, quality = 0.82) {
@@ -1541,137 +1567,6 @@
         reader.onerror = () => reject(new Error("تعذر فتح الملف"));
         reader.readAsDataURL(file);
       });
-    }
-
-    // تحديد نوع الوسيط اعتماداً على MIME وامتداد الملف (مهم لملفات الجوال ذات MIME فارغ).
-    function getMediaKind(file) {
-      const type = String(file?.type || '').toLowerCase();
-      const name = String(file?.name || '').toLowerCase();
-      if (type.startsWith('video/') || /\.(mp4|m4v|mov|webm|ogv|mkv|3gp|3gpp)$/i.test(name)) return 'video';
-      if (type.startsWith('image/') || /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp)$/i.test(name)) return 'image';
-      if (type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|opus|oga|flac)$/i.test(name)) return 'audio';
-      return 'file';
-    }
-
-    function getMediaContentType(file) {
-      const existingType = String(file?.type || '').trim();
-      const name = String(file?.name || '').toLowerCase();
-      const extension = name.includes('.') ? name.split('.').pop() : '';
-      const byExtension = {
-        mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
-        ogv: 'video/ogg', mkv: 'video/x-matroska', '3gp': 'video/3gpp', '3gpp': 'video/3gpp',
-        jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
-        mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', opus: 'audio/opus'
-      };
-      const genericTypes = new Set(['application/octet-stream', 'binary/octet-stream', 'application/x-unknown-content-type']);
-      if (existingType && !genericTypes.has(existingType.toLowerCase())) return existingType;
-      return byExtension[extension] || existingType;
-    }
-
-    function uploadErrorDetails(error) {
-      if (!error) return 'سبب غير معروف';
-      const code = error.code ? String(error.code) : '';
-      const message = error.message ? String(error.message) : String(error);
-      return [code, message].filter(Boolean).join(': ');
-    }
-
-    // تحويل أي ملف إلى رابط متصفح data:... (للملفات الصغيرة فقط؛ لا يُستخدم للفيديو).
-    function fileToBrowserDataURL(file, onProgress) {
-      return new Promise((resolve, reject) => {
-        if (!file) return reject(new Error("لا يوجد ملف"));
-        const reader = new FileReader();
-        reader.onprogress = (e) => {
-          if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
-        };
-        reader.onload = () => {
-          if (onProgress) onProgress(100);
-          const dataUrl = reader.result;
-          if (!dataUrl || typeof dataUrl !== 'string') return reject(new Error("تعذر تحويل الملف إلى رابط متصفح"));
-          let resourceType = 'raw';
-          if (file.type && file.type.startsWith('image/')) resourceType = 'image';
-          else if (file.type && file.type.startsWith('video/')) resourceType = 'video';
-          else if (file.type && file.type.startsWith('audio/')) resourceType = 'audio';
-          resolve({ url: dataUrl, resourceType, source: 'browser' });
-        };
-        reader.onerror = () => reject(new Error("تعذر قراءة الملف من الجهاز"));
-        reader.readAsDataURL(file);
-      });
-    }
-
-    // رفع إلى Firebase Storage → رابط نصي دائم (نفس مبدأ الرسائل الصوتية)
-    function uploadToFirebaseStorage(file, onProgress) {
-      return new Promise((resolve, reject) => {
-        try {
-          const type = getMediaContentType(file);
-          const kind = getMediaKind(file);
-          let ext = '';
-          if (type.includes('webm')) ext = '.webm';
-          else if (type.includes('ogg')) ext = kind === 'video' ? '.ogv' : '.ogg';
-          else if (type.includes('quicktime')) ext = '.mov';
-          else if (type.includes('matroska')) ext = '.mkv';
-          else if (type.includes('3gpp')) ext = '.3gp';
-          else if (type.includes('mp4')) ext = kind === 'video' ? '.mp4' : '.m4a';
-          else if (type.includes('mpeg') || type.includes('mp3')) ext = '.mp3';
-          else if (type.includes('jpeg') || type.includes('jpg')) ext = '.jpg';
-          else if (type.includes('png')) ext = '.png';
-          else if (type.includes('gif')) ext = '.gif';
-          else if (type.includes('webp')) ext = '.webp';
-          else if (type.includes('wav')) ext = '.wav';
-
-          let baseName = (file && file.name) ? String(file.name) : '';
-          if (!baseName || baseName === 'blob' || baseName === 'file') {
-            if (kind === 'audio') baseName = 'voice' + (ext || '.webm');
-            else if (kind === 'video') baseName = 'video' + (ext || '.mp4');
-            else if (kind === 'image') baseName = 'image' + (ext || '.jpg');
-            else baseName = 'file' + (ext || '');
-          }
-          const safeName = baseName.replace(/[^a-zA-Z0-9._-]/g, '_');
-          const folder = kind === 'audio' ? 'audio'
-            : kind === 'video' ? 'videos'
-            : kind === 'image' ? 'images'
-            : 'files';
-          const path = `quony_uploads/${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${safeName}`;
-          const refObj = storageRef(storage, path);
-          const task = uploadBytesResumable(refObj, file, { contentType: type || undefined });
-          task.on('state_changed',
-            (snap) => {
-              if (onProgress && snap.totalBytes) {
-                onProgress(Math.round((snap.bytesTransferred / snap.totalBytes) * 100));
-              }
-            },
-            (err) => reject(err || new Error("فشل الرفع إلى Firebase Storage")),
-            async () => {
-              try {
-                const url = await getDownloadURL(task.snapshot.ref);
-                const resourceType = kind === 'file' ? 'raw' : kind;
-                resolve({ url, resourceType, source: 'firebase' });
-              } catch (e) {
-                reject(e);
-              }
-            }
-          );
-        } catch (e) {
-          reject(e);
-        }
-      });
-    }
-
-    /**
-     * رفع موحّد لكل صور وفيديوهات وملفات الموقع إلى Cloudinary.
-     * لا يُحفظ أي ملف في Firestore إلا بعد استلام رابط HTTPS مستضاف من Cloudinary.
-     */
-    async function uploadMedia(file, onProgress) {
-      if (!file) throw new Error("لا يوجد ملف للرفع");
-      try {
-        const result = await uploadToCloudinary(file, onProgress);
-        if (!result?.url || !/^https:\/\//i.test(result.url)) {
-          throw new Error('لم يُرجع Cloudinary رابط HTTPS صالحاً للملف');
-        }
-        return { ...result, source: 'cloudinary' };
-      } catch (error) {
-        console.error('Cloudinary media upload failed:', error);
-        throw new Error(`فشل رفع الملف إلى Cloudinary: ${error?.message || 'تحقق من اسم Cloud والـ Upload Preset وإعداداتهما'}`);
-      }
     }
 
     // ==================== سمات الدردشة (خلفية من الجهاز + نسبة الضبابية + التعتيم) ====================
@@ -2037,14 +1932,19 @@
       if (!file) return;
       showToast("جاري إنشاء الملصق...");
       try {
-        const up = await uploadMedia(file);
+        let stickerUrl = '';
+        try {
+          const up = await uploadToCloudinary(file, null, 'message');
+          stickerUrl = up.url;
+        } catch (err) {
+          stickerUrl = await compressImageToDataURL(file, 220, 0.8);
+        }
         const list = getCustomStickers();
-        list.unshift(up.url);
+        list.unshift(stickerUrl);
         saveCustomStickers(list);
         showToast("تم إضافة الملصق المخصص بنجاح!");
       } catch (err) {
-        console.error(err);
-        showToast("تعذر إنشاء الملصق: " + (err.message || ''));
+        showToast("تعذر إنشاء الملصق");
       } finally {
         e.target.value = '';
       }
@@ -2451,8 +2351,12 @@
       try {
         let imageUrl = '';
         if (pendingSysMsgImageFile) {
-          const up = await uploadMedia(pendingSysMsgImageFile);
-          imageUrl = up.url;
+          try {
+            const up = await uploadToCloudinary(pendingSysMsgImageFile, null, 'content');
+            imageUrl = up.url;
+          } catch (e) {
+            imageUrl = await compressImageToDataURL(pendingSysMsgImageFile, 720, 0.82);
+          }
         }
         const systemMessage = {
           id: 'sys_' + Date.now(),
@@ -3285,16 +3189,13 @@
         }
 
         let avatarUrl = `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`;
-        let avatarUploadFailed = false;
         const avatarFile = document.getElementById('reg-avatar-file').files[0];
         if (avatarFile) {
           try {
-            const up = await uploadMedia(avatarFile);
+            const up = await uploadToCloudinary(avatarFile, null, 'content');
             avatarUrl = up.url;
-          } catch (uploadError) {
-            // التسجيل يظل متاحاً؛ لا نخزن الصورة المختارة محلياً عند تعذر استضافتها.
-            console.error(uploadError);
-            avatarUploadFailed = true;
+          } catch (err) {
+            avatarUrl = await compressImageToDataURL(avatarFile, 300, 0.82);
           }
         }
 
@@ -3316,9 +3217,7 @@
         await setDoc(userRef, newUser);
         saveAccountLocally(newUser);
         loginSuccess(newUser);
-        showToast(avatarUploadFailed
-          ? "تم إنشاء الحساب، لكن تعذر رفع الصورة؛ تم استخدام الصورة الافتراضية"
-          : "تم إنشاء حسابك بنجاح!");
+        showToast("تم إنشاء حسابك بنجاح!");
       } catch (err) {
         console.error(err);
         showToast("خطأ: " + (err.message || "تعذر إنشاء الحساب"));
@@ -3396,6 +3295,7 @@
       }
       clearAppListeners();
       currentUser = null;
+      chatMessagesCache.clear();
       allUsers = [];
       allCuts = [];
       allPosts = [];
@@ -3418,7 +3318,11 @@
       }
       hideAccountDisabledScreen();
       hideSystemMessagePage();
+      if (currentUser?.username && currentUser.username !== user.username) chatMessagesCache.clear();
       currentUser = user;
+      // ابدأ دورة تحميل جديدة لكل جلسة؛ لا تورّث إخفاقات دخول سابق.
+      bootstrapRetryCount = 0;
+      lastBootstrapOkAt = 0;
       cutsFeedOrderIds = [];
       renderedCutsSignature = '';
       document.getElementById('auth-screen').classList.add('hidden');
@@ -3461,12 +3365,13 @@
       // محاولة فورية
       bootstrapCriticalData(true).then(refreshActiveTab).catch(() => {});
       // محاولات متابعة قصيرة ثم أطول
-      [300, 900, 2000, 4000, 7000].forEach((ms) => {
+      [200, 600, 1200, 2500, 5000].forEach((ms) => {
         setTimeout(() => {
           const cutsEmpty = !allCuts.length || (currentMainTab === 'cuts' && !document.querySelector('#cuts-feed-container .cut-snap-item'));
           const usersEmpty = !allUsers.length;
           const postsEmpty = !allPosts.length && currentMainTab === 'home';
-          if (usersEmpty || cutsEmpty || postsEmpty) {
+          const threadsEmpty = !Object.keys(dmThreadsMap).length && currentMainTab === 'friends';
+          if (usersEmpty || cutsEmpty || postsEmpty || threadsEmpty) {
             bootstrapCriticalData(true).then(refreshActiveTab).catch(() => {});
           } else {
             refreshActiveTab();
@@ -3484,6 +3389,23 @@
       listenersInitializedFor = null;
     }
 
+
+    let realtimeRecoveryTimer = null;
+    let lastRealtimeRecoveryAt = 0;
+    function scheduleRealtimeRecovery(label, error) {
+      console.warn(`Realtime listener failed (${label})`, error);
+      if (!currentUser || !navigator.onLine || realtimeRecoveryTimer || Date.now() - lastRealtimeRecoveryAt < 2500) return;
+      realtimeRecoveryTimer = setTimeout(() => {
+        realtimeRecoveryTimer = null;
+        lastRealtimeRecoveryAt = Date.now();
+        if (!currentUser) return;
+        // Recreate listeners because Firestore listeners do not resume after terminal errors.
+        listenersInitializedFor = null;
+        initRealtimeListeners();
+        bootstrapCriticalData(true).then(() => refreshAllVisibleUI()).catch(() => {});
+      }, 1400);
+    }
+
     function initRealtimeListeners() {
       if (!currentUser) return;
       // منع تكرار المستمعين لنفس الحساب (يسبب شاشة فارغة/تعارض بيانات)
@@ -3495,8 +3417,17 @@
       listenersInitializedFor = currentUser.username;
 
       appUnsubscribers.push(onSnapshot(collection(db, "users"), (snap) => {
-        allUsers = [];
-        snap.forEach(d => allUsers.push(d.data()));
+        if (snap.metadata?.fromCache && snap.empty) return;
+        const previousUsers = new Map(allUsers.map(u => [u.username, `${u.displayName || ''}|${u.avatar || ''}`]));
+        const nextUsers = [];
+        snap.forEach(d => nextUsers.push(d.data()));
+        if (!nextUsers.some(u => u.username === currentUser?.username)) {
+          bootstrapCriticalData(true);
+          return;
+        }
+        allUsers = nextUsers;
+        const profileChanged = allUsers.some(u => previousUsers.has(u.username) && previousUsers.get(u.username) !== `${u.displayName || ''}|${u.avatar || ''}`);
+        if (profileChanged) refreshContentAuthorProfiles();
         const freshMe = allUsers.find(u => u.username === currentUser?.username);
         if (freshMe) {
           const prevMsgId = currentUser?.systemMessage?.id || null;
@@ -3523,9 +3454,10 @@
         renderVoiceRooms();
         renderNotificationsModal();
         // لا نعيد بناء فيد Cuts هنا حتى لا يعيد تشغيل الفيديو عند المتابعة
-      }));
+      }, (err) => scheduleRealtimeRecovery('users', err)));
 
       appUnsubscribers.push(onSnapshot(collection(db, "users", currentUser.username, "dm_threads"), (snap) => {
+        if (snap.metadata?.fromCache && snap.empty && Object.keys(dmThreadsMap).length) return;
         const nextMap = {};
         snap.forEach(d => {
           nextMap[d.id] = d.data();
@@ -3533,18 +3465,20 @@
         dmThreadsMap = nextMap;
         updateFriendsUnreadBadge();
         renderFriendsAndChats();
-      }));
+      }, (err) => scheduleRealtimeRecovery('dm_threads', err)));
 
       appUnsubscribers.push(onSnapshot(collection(db, "users", currentUser.username, "notifications"), (snap) => {
+        if (snap.metadata?.fromCache && snap.empty && allNotifications.length) return;
         const list = [];
         snap.forEach(d => list.push({ id: d.id, ...d.data() }));
         list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         allNotifications = list;
         renderNotificationsModal();
-      }));
+      }, (err) => scheduleRealtimeRecovery('notifications', err)));
 
       const cutsMessagesRef = collection(db, "chats", CUTS_STREAM_CHAT_ID, "messages");
       appUnsubscribers.push(onSnapshot(cutsMessagesRef, (snap) => {
+        if (snap.metadata?.fromCache && snap.empty && allCuts.length) return;
         const list = [];
         snap.forEach(d => {
           const data = d.data();
@@ -3558,7 +3492,7 @@
         list.sort((a, b) => getMessageTimestamp(b) - getMessageTimestamp(a));
         const wasEmpty = !allCuts.length;
         const prevIds = new Set(allCuts.map(c => c.id));
-        allCuts = list;
+        allCuts = list.map(c => withLatestAuthorProfile(c, c.senderUsername ? 'senderUsername' : 'authorUsername', c.senderUsername ? 'senderName' : 'authorName', 'senderAvatar'));
         const container = document.getElementById('cuts-feed-container');
         const uiEmpty = !container || !container.querySelector('.cut-snap-item');
         const nextIds = new Set(list.map(c => c.id));
@@ -3578,19 +3512,21 @@
           updateProfileUI();
           renderMissionsModal();
         }
-      }));
+      }, (err) => scheduleRealtimeRecovery('cuts', err)));
 
       appUnsubscribers.push(onSnapshot(collection(db, "posts"), (snap) => {
+        if (snap.metadata?.fromCache && snap.empty && allPosts.length) return;
         const list = [];
         snap.forEach(d => list.push({ id: d.id, ...d.data() }));
         list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        allPosts = list;
+        allPosts = list.map(p => withLatestAuthorProfile(p, 'authorUsername', 'authorName', 'authorAvatar'));
         renderPostsFeed();
         updateProfileUI();
         renderMissionsModal();
-      }));
+      }, (err) => scheduleRealtimeRecovery('posts', err)));
 
       appUnsubscribers.push(onSnapshot(collection(db, "stories"), (snap) => {
+        if (snap.metadata?.fromCache && snap.empty && allStories.length) return;
         const now = Date.now();
         const followingSet = new Set([...(currentUser?.following || []), currentUser?.username]);
         const list = [];
@@ -3605,15 +3541,16 @@
           }
         });
         list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        allStories = list;
+        allStories = list.map(story => withLatestAuthorProfile(story, 'authorUsername', 'authorName', 'authorAvatar'));
         renderStoriesBar();
         if (activeStoryId) {
           const freshStory = allStories.find(s => s.id === activeStoryId);
           if (freshStory) renderStoryViewerDetails(freshStory);
         }
-      }));
+      }, (err) => scheduleRealtimeRecovery('stories', err)));
 
       appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
+        if (snap.metadata?.fromCache && snap.empty && allGroups.length) return;
         const list = [];
         snap.forEach(d => {
           const g = { id: d.id, ...d.data() };
@@ -3634,11 +3571,11 @@
             updateGroupManageButtonVisibility(updatedGroup);
           }
         }
-      }));
+      }, (err) => scheduleRealtimeRecovery('groups', err)));
 
       appUnsubscribers.push(onSnapshot(collection(db, "voice_rooms"), () => {
         renderVoiceRooms();
-      }));
+      }, (err) => scheduleRealtimeRecovery('voice_rooms', err)));
 
       // تحميل فوري احتياطي حتى لا تظهر شاشة فارغة
       bootstrapCriticalData();
@@ -3649,12 +3586,25 @@
     let bootstrapQueued = false;
     let lastBootstrapOkAt = 0;
 
-    async function safeGetDocs(colRef, timeoutMs = 5000) {
+    async function safeGetDocs(colRef, timeoutMs = 8000) {
       try {
         const result = await Promise.race([
           getDocs(colRef),
           new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs))
         ]);
+        // قد يعيد Firestore لقطة فارغة من الكاش قبل وصول البيانات من الخادم.
+        // أعد المحاولة مرة واحدة بسرعة بدل اعتبارها فشلاً نهائياً.
+        if (result.metadata?.fromCache && result.empty) {
+          try {
+            await new Promise(r => setTimeout(r, 350));
+            const retry = await Promise.race([
+              getDocs(colRef),
+              new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), Math.max(4000, timeoutMs - 1000)))
+            ]);
+            if (retry && !(retry.metadata?.fromCache && retry.empty)) return retry;
+          } catch (e2) {}
+          return null;
+        }
         return result;
       } catch (e) {
         console.warn('safeGetDocs failed', e && e.message ? e.message : e);
@@ -3666,13 +3616,12 @@
       if (!usersSnap || !currentUser) return false;
       const list = [];
       usersSnap.forEach(d => list.push(d.data()));
-      if (!list.length && allUsers.length) return false;
+      const freshMe = list.find(u => u.username === currentUser.username);
+      // لا تمسح قائمة الحسابات بسبب نتيجة مؤقتة لا تحتوي حتى الحساب النشط.
+      if (!freshMe) return false;
       allUsers = list;
-      const freshMe = allUsers.find(u => u.username === currentUser.username);
-      if (freshMe) {
-        currentUser = freshMe;
-        saveAccountLocally(currentUser);
-      }
+      currentUser = freshMe;
+      saveAccountLocally(currentUser);
       return true;
     }
 
@@ -3690,7 +3639,7 @@
       });
       list.sort((a, b) => getMessageTimestamp(b) - getMessageTimestamp(a));
       if (!list.length && allCuts.length) return false;
-      allCuts = list;
+      allCuts = list.map(c => withLatestAuthorProfile(c, c.senderUsername ? 'senderUsername' : 'authorUsername', c.senderUsername ? 'senderName' : 'authorName', c.senderUsername ? 'senderAvatar' : 'authorAvatar'));
       // جهّز إعادة البناء عند فتح Cuts لاحقاً بدون انتظار
       renderedCutsSignature = '';
       return true;
@@ -3702,7 +3651,7 @@
       postsSnap.forEach(d => list.push({ id: d.id, ...d.data() }));
       list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       if (!list.length && allPosts.length) return false;
-      allPosts = list;
+      allPosts = list.map(post => withLatestAuthorProfile(post, 'authorUsername', 'authorName', 'authorAvatar'));
       return true;
     }
 
@@ -3743,7 +3692,7 @@
         }
       });
       list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      allStories = list;
+      allStories = list.map(story => withLatestAuthorProfile(story, 'authorUsername', 'authorName', 'authorAvatar'));
       return true;
     }
 
@@ -3764,13 +3713,13 @@
           syncCutsOverlayAndFeed(true);
         }
         if (currentMainTab === 'cuts' && !allCuts.length && container) {
-          // أبقِ مؤشر التحميل إن لم تصل البيانات بعد
           if (!container.querySelector('.cut-snap-item') && !container.textContent.includes('جاري تحميل')) {
             container.innerHTML = `
               <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-3">
                 <i class="fas fa-spinner fa-spin text-3xl text-emerald-400"></i>
                 <p class="text-sm font-bold">جاري تحميل المقاطع...</p>
                 <p class="text-xs text-zinc-400">يرجى الانتظار لحظات</p>
+                <button onclick="bootstrapCriticalData(true)" class="px-4 py-2 rounded-xl bg-brand-800 text-white text-xs font-bold">إعادة المحاولة</button>
               </div>
             `;
           }
@@ -3796,7 +3745,7 @@
         const tasks = [
           { key: 'users', run: async () => applyUsersSnap(await safeGetDocs(collection(db, "users"))) },
           { key: 'cuts', run: async () => {
-            const ok = applyCutsSnap(await safeGetDocs(collection(db, "chats", CUTS_STREAM_CHAT_ID, "messages"), 6000));
+            const ok = applyCutsSnap(await safeGetDocs(collection(db, "chats", CUTS_STREAM_CHAT_ID, "messages"), 9000));
             if (ok) {
               const container = document.getElementById('cuts-feed-container');
               const uiEmpty = !container || !container.querySelector('.cut-snap-item');
@@ -3837,22 +3786,23 @@
         anyOk = results.some(Boolean);
         refreshAllVisibleUI();
 
-        if (anyOk) {
-          lastBootstrapOkAt = Date.now();
+        const allOk = results.every(Boolean);
+        if (anyOk) lastBootstrapOkAt = Date.now();
+        if (allOk) {
           bootstrapRetryCount = 0;
-        } else if (bootstrapRetryCount < 5) {
+        } else {
+          // لا نوقف الاستعادة بعد عدد ثابت من الإخفاقات المؤقتة؛ استمر بتدرّج
+          // حتى تصبح الشبكة/Firestore متاحة، مع حد أعلى لتفادي طلبات متقاربة.
           bootstrapRetryCount += 1;
-          const delay = Math.min(1500 * bootstrapRetryCount, 6000);
+          const delay = Math.min(1200 * bootstrapRetryCount, 30000) + Math.floor(Math.random() * 700);
           setTimeout(() => bootstrapCriticalData(true), delay);
         }
       } catch (e) {
         console.error('bootstrapCriticalData', e);
         renderRooms();
         renderVoiceRooms();
-        if (bootstrapRetryCount < 5) {
-          bootstrapRetryCount += 1;
-          setTimeout(() => bootstrapCriticalData(true), 2000 * bootstrapRetryCount);
-        }
+        bootstrapRetryCount += 1;
+        setTimeout(() => bootstrapCriticalData(true), Math.min(1500 * bootstrapRetryCount, 30000));
       } finally {
         bootstrapInFlight = false;
         if (bootstrapQueued) {
@@ -3922,12 +3872,12 @@
       const topBar = document.getElementById('top-bar');
       const bottomNav = document.getElementById('bottom-nav');
 
+      // حدّث حالة التنقل والواجهة فوراً؛ لا ننتظر بناء القوائم/الفيديوهات.
       ['home', 'cuts', 'friends', 'profile'].forEach(v => {
         const el = document.getElementById(`view-${v}`);
         const isActive = v === tab;
         el.classList.toggle('hidden', !isActive);
         el.classList.remove('tab-anim-from-right', 'tab-anim-from-left');
-        // الأنيميشن فقط عند التمرير (swipe) وليس عند الضغط على أزرار التنقل
         if (isActive && prevTab !== tab && opts.animDir) {
           if (opts.animDir === 'right') el.classList.add('tab-anim-from-right');
           else if (opts.animDir === 'left') el.classList.add('tab-anim-from-left');
@@ -3940,35 +3890,34 @@
         }
       });
 
-      if (tab === 'cuts') {
-        topBar.classList.add('hidden');
-        bottomNav.className = "bg-black/85 backdrop-blur-md border-t border-white/10 px-2 py-1.5 flex items-center justify-around z-30 shrink-0 text-white";
-        cutsFeedOrderIds = [];
-        syncCutsOverlayAndFeed(true);
-        // ابدأ من أول مقطع (غير المشاهد) ثم السحب للأعلى لباقي غير المشاهد
-        requestAnimationFrame(() => {
+      const onCuts = tab === 'cuts';
+      topBar.classList.toggle('hidden', onCuts);
+      bottomNav.className = onCuts
+        ? "bg-black/85 backdrop-blur-md border-t border-white/10 px-2 py-1.5 flex items-center justify-around z-30 shrink-0 text-white"
+        : "bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 px-2 py-1 flex items-center justify-around z-30 shrink-0";
+      if (!onCuts) pauseAllCutVideos();
+
+      // أعمال القراءة/الرسم قد تكون مكلفة على الهاتف؛ نفذها بعد عرض التبويب.
+      requestAnimationFrame(() => {
+        if (currentMainTab !== tab) return;
+        if (tab === 'cuts') {
+          cutsFeedOrderIds = [];
+          syncCutsOverlayAndFeed(true);
           const container = document.getElementById('cuts-feed-container');
           if (container) container.scrollTop = 0;
-        });
-        ensureCutsDataLoaded();
-      } else if (tab === 'friends') {
-        topBar.classList.remove('hidden');
-        bottomNav.className = "bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 px-2 py-1 flex items-center justify-around z-30 shrink-0";
-        pauseAllCutVideos();
-        renderFriendsAndChats();
-        renderStoriesBar();
-        ensureFriendsDataLoaded();
-      } else {
-        topBar.classList.remove('hidden');
-        bottomNav.className = "bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 px-2 py-1 flex items-center justify-around z-30 shrink-0";
-        pauseAllCutVideos();
-        if (tab === 'profile') updateProfileUI();
-        if (tab === 'home') {
+          ensureCutsDataLoaded();
+        } else if (tab === 'friends') {
+          renderFriendsAndChats();
+          renderStoriesBar();
+          ensureFriendsDataLoaded();
+        } else if (tab === 'profile') {
+          updateProfileUI();
+        } else if (tab === 'home') {
           renderRooms();
           renderVoiceRooms();
           renderPostsFeed();
         }
-      }
+      });
     };
 
     function ensureCutsDataLoaded() {
@@ -3996,7 +3945,7 @@
           }
         }).catch(() => {});
         // محاولات إضافية قصيرة لضمان الظهور
-        [800, 2000, 4000].forEach(ms => {
+        [250, 700, 1500, 3000].forEach(ms => {
           setTimeout(() => {
             if (currentMainTab !== 'cuts') return;
             const c = document.getElementById('cuts-feed-container');
@@ -4022,7 +3971,7 @@
           renderFriendsAndChats();
           renderStoriesBar();
         }).catch(() => {});
-        [800, 2000, 4000].forEach(ms => {
+        [250, 700, 1500, 3000].forEach(ms => {
           setTimeout(() => {
             if (currentMainTab !== 'friends') return;
             renderFriendsAndChats();
@@ -4158,15 +4107,20 @@
       if (chatUnsubscribe) chatUnsubscribe();
       if (typingUnsubscribe) typingUnsubscribe();
 
-      // مؤشر تحميل فوري حتى تصل الرسائل
       const msgBox = document.getElementById('chat-messages-box');
-      if (msgBox) {
-        msgBox.innerHTML = `<div class="text-center text-xs text-zinc-400 py-12"><i class="fas fa-spinner fa-spin text-lg text-brand-700 mb-2"></i><p class="mt-2">جاري تحميل الرسائل...</p></div>`;
+      const chatCacheKey = `${currentUser.username}:${id}`;
+      const cachedMessages = chatMessagesCache.get(chatCacheKey);
+      currentChatMessages = cachedMessages ? [...cachedMessages] : [];
+      if (cachedMessages) {
+        renderChatMessages(currentChatMessages);
+      } else if (msgBox) {
+        // لا نحجب واجهة المحادثة بمؤشر تحميل كبير؛ تظهر الحالة الهادئة فقط حتى تصل اللقطة الأولى.
+        msgBox.innerHTML = `<div class="text-center text-[11px] text-zinc-400 py-8"><i class="fas fa-comments text-brand-500 mb-1"></i><p>جارٍ تحديث المحادثة...</p></div>`;
       }
-      currentChatMessages = [];
 
       const messagesRef = collection(db, "chats", id, "messages");
       const processChatSnap = (snap) => {
+        if (snap.metadata?.fromCache && snap.empty && currentChatMessages.length) return;
         let deletedAfter = 0;
         if (type === 'dm' && peerUsername) {
           deletedAfter = Number(localStorage.getItem(`quony_deleted_dm_${currentUser.username}_${peerUsername}`) || 0);
@@ -4177,14 +4131,33 @@
           const ts = getMessageTimestamp({ createdAt: data.createdAt });
           // الرسائل بدون وقت (قيد الكتابة على السيرفر) نعرضها أيضاً
           if (!isBlockedUser(data.senderUsername) && (ts === 0 || ts > deletedAfter)) {
-            msgs.push({ id: d.id, ...data });
+            msgs.push(withLatestAuthorProfile({ id: d.id, ...data }, 'senderUsername', 'senderName', 'senderAvatar'));
           }
         });
         const sorted = sortMessagesByTime(msgs);
         currentChatMessages = sorted;
+        chatMessagesCache.set(chatCacheKey, [...sorted]);
         renderChatMessages(sorted);
         if (type === 'dm' && peerUsername) {
           markDMThreadAsRead(peerUsername);
+        }
+        if (type === 'group' && sorted.length) {
+          const last = sorted[sorted.length - 1];
+          const lastAt = getMessageTimestamp(last) || Date.now();
+          const previewText = last.text || (last.msgType === 'image' ? 'صورة' : last.msgType === 'video' ? 'فيديو' : last.msgType === 'audio' ? 'رسالة صوتية' : 'ملصق');
+          const gIdx = allGroups.findIndex(g => g.id === id);
+          if (gIdx >= 0) {
+            const prevAt = allGroups[gIdx].lastMessageAt || 0;
+            if (lastAt >= prevAt) {
+              allGroups[gIdx] = {
+                ...allGroups[gIdx],
+                lastMessageAt: lastAt,
+                lastText: previewText,
+                lastSenderUsername: last.senderUsername,
+                lastSenderName: last.senderName
+              };
+            }
+          }
         }
       };
 
@@ -4192,13 +4165,20 @@
         processChatSnap(snap);
       }, (err) => {
         console.error('chat snapshot error', err);
+        scheduleRealtimeRecovery('chat messages', err);
         // fallback لمرة واحدة عند فشل المستمع
         getDocs(messagesRef).then(processChatSnap).catch(() => {
           if (msgBox) msgBox.innerHTML = `<div class="text-center text-xs text-zinc-400 py-12">تعذر تحميل الرسائل. حاول مرة أخرى.</div>`;
         });
       });
 
-      // fallback سريع إذا تأخرت أول لقطة من onSnapshot
+      // جلب فوري بالتوازي مع onSnapshot حتى لا تظهر المحادثة فارغة عند فتح الموقع
+      getDocs(messagesRef).then((snap) => {
+        if (!activeChat || activeChat.id !== id) return;
+        processChatSnap(snap);
+      }).catch(() => {});
+
+      // fallback إضافي إذا تأخرت اللقطة
       setTimeout(() => {
         if (!activeChat || activeChat.id !== id) return;
         if (currentChatMessages.length) return;
@@ -4207,7 +4187,7 @@
           if (currentChatMessages.length) return;
           processChatSnap(snap);
         }).catch(() => {});
-      }, 2500);
+      }, 600);
 
       if (type === 'dm') {
         typingUnsubscribe = onSnapshot(collection(db, "chats", id, "typing"), (snap) => {
@@ -4404,6 +4384,48 @@
       });
     }
 
+
+    function formatChatAudioTime(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60).toString().padStart(2, '0');
+      return `${mins}:${secs}`;
+    }
+    window.toggleChatAudio = (messageId) => {
+      const audio = document.getElementById(`chat-audio-${messageId}`);
+      if (!audio) return;
+      if (audio.paused) {
+        document.querySelectorAll('.chat-audio-element').forEach(other => { if (other !== audio) other.pause(); });
+        audio.play().catch(() => showToast('تعذر تشغيل الرسالة الصوتية'));
+        const btn = document.getElementById(`chat-audio-play-${messageId}`);
+        if (btn) btn.innerHTML = '<i class="fas fa-pause text-xs"></i>';
+      } else {
+        audio.pause();
+        const btn = document.getElementById(`chat-audio-play-${messageId}`);
+        if (btn) btn.innerHTML = '<i class="fas fa-play text-xs"></i>';
+      }
+    };
+    window.seekChatAudio = (messageId, value) => {
+      const audio = document.getElementById(`chat-audio-${messageId}`);
+      if (audio && Number.isFinite(audio.duration)) audio.currentTime = audio.duration * Number(value) / 100;
+      updateChatAudioProgress(messageId);
+    };
+    window.updateChatAudioProgress = (messageId) => {
+      const audio = document.getElementById(`chat-audio-${messageId}`);
+      if (!audio) return;
+      const slider = document.getElementById(`chat-audio-seek-${messageId}`);
+      const time = document.getElementById(`chat-audio-time-${messageId}`);
+      if (slider) slider.value = Number.isFinite(audio.duration) && audio.duration > 0 ? (audio.currentTime / audio.duration * 100) : 0;
+      if (time) time.textContent = `${formatChatAudioTime(audio.currentTime)} / ${formatChatAudioTime(audio.duration)}`;
+      const btn = document.getElementById(`chat-audio-play-${messageId}`);
+      if (btn && !audio.paused) btn.innerHTML = '<i class="fas fa-pause text-xs"></i>';
+    };
+    window.finishChatAudio = (messageId) => {
+      const btn = document.getElementById(`chat-audio-play-${messageId}`);
+      if (btn) btn.innerHTML = '<i class="fas fa-play text-xs"></i>';
+      updateChatAudioProgress(messageId);
+    };
+
     function renderChatMessages(msgs) {
       const box = document.getElementById('chat-messages-box');
       if (!msgs.length) {
@@ -4419,7 +4441,15 @@
         } else if (m.msgType === 'video') {
           mediaHtml = `<video src="${m.mediaUrl}" controls playsinline onclick="event.stopPropagation(); openMediaLightbox('${m.mediaUrl}', 'video')" class="rounded-2xl max-h-60 w-full bg-black mb-1 cursor-pointer"></video>`;
         } else if (m.msgType === 'audio') {
-          mediaHtml = `<audio src="${m.mediaUrl}" controls class="w-48 h-8 my-1"></audio>`;
+          const wave = [7,12,17,10,21,14,8,18,12,22,9,15,20,11,7,17,23,12,8,19,13,21,9,15,18,7,12,20,10,16,22,11,8,18,13,21].map(h => `<i style="height:${h}px"></i>`).join('');
+          mediaHtml = `<div class="chat-audio-player ${isMe ? '' : 'received'}" onclick="event.stopPropagation()">
+            <audio id="chat-audio-${m.id}" class="chat-audio-element" preload="metadata" src="${m.mediaUrl}" ontimeupdate="updateChatAudioProgress('${m.id}')" onloadedmetadata="updateChatAudioProgress('${m.id}')" onended="finishChatAudio('${m.id}')"></audio>
+            <button type="button" id="chat-audio-play-${m.id}" class="chat-audio-play" onclick="toggleChatAudio('${m.id}')" aria-label="تشغيل الرسالة الصوتية"><i class="fas fa-play text-xs"></i></button>
+            <div class="chat-audio-track"><div class="chat-audio-wave" aria-hidden="true">${wave}</div>
+              <input id="chat-audio-seek-${m.id}" class="chat-audio-seek" type="range" min="0" max="100" value="0" oninput="seekChatAudio('${m.id}', this.value)" aria-label="التقديم أو الترجيع في الرسالة الصوتية">
+              <div class="chat-audio-meta"><span>رسالة صوتية</span><span id="chat-audio-time-${m.id}">0:00 / --:--</span></div>
+            </div>
+          </div>`;
         }
 
         const sharedCutCardHtml = m.sharedCutId
@@ -4542,7 +4572,7 @@
           <div class="flex items-end gap-2 ${rowAlign}">
             ${!isMe ? `<img onclick="openUserProfile('${m.senderUsername}')" src="${m.senderAvatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + m.senderUsername}" class="w-7 h-7 rounded-full object-cover shrink-0 cursor-pointer">` : ''}
             <div class="max-w-[78%] flex flex-col ${isMe ? 'items-end' : 'items-start'}">
-              <div data-msg-id="${m.id}" class="swipe-msg-target w-full px-3.5 py-2 text-xs shadow-2xs ${bubbleStyle}">
+              <div data-msg-id="${m.id}" class="swipe-msg-target w-full px-3.5 py-2 text-[13px] shadow-2xs ${bubbleStyle}">
                 ${!isMe ? `<button onclick="openUserProfile('${m.senderUsername}')" class="block text-[10px] font-bold mb-0.5 text-brand-800 dark:text-emerald-400 hover:underline">${escapeHtml(m.senderName)}</button>` : ''}
                 ${replyQuoteHtml}
                 ${mediaHtml}
@@ -4619,6 +4649,30 @@
           lastMessageAt: now,
           unreadCount: 0
         }, { merge: true });
+      }
+
+      if (activeChat.type === 'group') {
+        const previewText = payload.text || (payload.msgType === 'image' ? 'صورة' : payload.msgType === 'video' ? 'فيديو' : payload.msgType === 'audio' ? 'رسالة صوتية' : 'ملصق');
+        try {
+          await updateDoc(doc(db, "groups", activeChat.id), {
+            lastMessageAt: now,
+            lastText: previewText,
+            lastSenderUsername: currentUser.username,
+            lastSenderName: currentUser.displayName
+          });
+        } catch (e) {
+          console.warn('group lastMessage update failed', e);
+        }
+        const gIdx = allGroups.findIndex(g => g.id === activeChat.id);
+        if (gIdx >= 0) {
+          allGroups[gIdx] = {
+            ...allGroups[gIdx],
+            lastMessageAt: now,
+            lastText: previewText,
+            lastSenderUsername: currentUser.username,
+            lastSenderName: currentUser.displayName
+          };
+        }
       }
 
       recordRoomMessageForPoints();
@@ -4773,8 +4827,8 @@
       document.getElementById('chat-status-text').textContent = "جاري رفع الملف للدردشة...";
 
       try {
-        const res = await uploadMedia(file, (pct) => { pctText.textContent = pct + '%'; });
-        const type = getMediaKind(file) === 'video' ? 'video' : 'image';
+        const res = await uploadToCloudinary(file, (pct) => { pctText.textContent = pct + '%'; }, 'message');
+        const type = file.type.startsWith('video') ? 'video' : 'image';
         await pushMessageToChat({ msgType: type, mediaUrl: res.url, text: '' });
       } catch (err) {
         showToast("فشل رفع الملف: " + err.message);
@@ -4882,7 +4936,7 @@
             const st = document.getElementById('chat-status-text');
             if (st) st.textContent = "جاري إرسال الرسالة الصوتية...";
             try {
-              const res = await uploadMedia(blob);
+              const res = await uploadToCloudinary(blob, null, 'message');
               await pushMessageToChat({ msgType: 'audio', mediaUrl: res.url, text: '' });
             } catch (err) {
               showToast("تعذر إرسال الصوت");
@@ -5078,12 +5132,12 @@
 
         if (selectedCreateFile) {
           progBox.classList.remove('hidden');
-          const res = await uploadMedia(selectedCreateFile, (pct) => {
+          const res = await uploadToCloudinary(selectedCreateFile, (pct) => {
             progBar.style.width = pct + '%';
             progPct.textContent = pct + '%';
-          });
+          }, 'content');
           mediaUrl = res.url;
-          mediaType = getMediaKind(selectedCreateFile) === 'video' ? 'video' : 'image';
+          mediaType = selectedCreateFile.type.startsWith('video') ? 'video' : 'image';
         }
 
         if (createType === 'cut') {
@@ -5195,8 +5249,19 @@
     }
 
     window.handleCutVideoClick = (videoEl, event) => {
-      if (event && event.detail >= 2) return;
       const key = videoEl;
+      if (event && event.detail >= 2) {
+        // ألغِ نقرة التشغيل/الإيقاف المفردة المعلّقة؛ فهي سبب توقف الفيديو
+        // بعد الإعجاب بالنقر المزدوج.
+        if (singleClickCutTimers.has(key)) {
+          clearTimeout(singleClickCutTimers.get(key));
+          singleClickCutTimers.delete(key);
+        }
+        const cardEl = videoEl.closest('.cut-snap-item');
+        const cutId = cardEl ? (cardEl.getAttribute('data-real-cut-id') || cardEl.getAttribute('data-cut-id')) : null;
+        if (cutId) handleCutDoubleTap(cutId, cardEl, event);
+        return;
+      }
       if (singleClickCutTimers.has(key)) {
         clearTimeout(singleClickCutTimers.get(key));
         singleClickCutTimers.delete(key);
@@ -5227,11 +5292,15 @@
       singleClickCutTimers.set(key, setTimeout(() => singleClickCutTimers.delete(key), 280));
     };
 
-        window.handleCutDoubleTap = async (cutId, cardEl, event) => {
+    window.handleCutDoubleTap = async (cutId, cardEl, event) => {
       if (event) {
         event.preventDefault();
         event.stopPropagation();
       }
+      // قد يطلق المتصفح click(detail=2) و dblclick لنفس النقرتين؛ عالجهما مرة واحدة.
+      const now = Date.now();
+      if (cardEl && Number(cardEl.dataset.lastDoubleTapAt) && now - Number(cardEl.dataset.lastDoubleTapAt) < 450) return;
+      if (cardEl) cardEl.dataset.lastDoubleTapAt = String(now);
       const videoEl = cardEl ? cardEl.querySelector('.cut-video-player') : null;
       if (videoEl && singleClickCutTimers.has(videoEl)) {
         clearTimeout(singleClickCutTimers.get(videoEl));
@@ -5882,12 +5951,10 @@
       if (selectedCommentFile) {
         showToast("جاري رفع صورة التعليق...");
         try {
-          const up = await uploadMedia(selectedCommentFile);
+          const up = await uploadToCloudinary(selectedCommentFile, null, 'content');
           mediaUrl = up.url;
         } catch (e) {
-          console.error(e);
-          showToast("تعذر رفع صورة التعليق: " + (e.message || ''));
-          return;
+          mediaUrl = await compressImageToDataURL(selectedCommentFile, 280, 0.8);
         }
         mediaType = 'image';
       }
@@ -6364,22 +6431,97 @@
         `;
       }).join('');
 
-      const groupsHtml = allGroups
+      const sortedGroups = allGroups
         .filter(g => !q || g.name.toLowerCase().includes(q))
-        .map(g => `
-          <div onclick="openChat('group', '${g.id}', '${g.name}', 'جروب خاص • ${(g.members || []).length} أعضاء', '')" class="bg-white dark:bg-zinc-900 p-2.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between cursor-pointer">
-            <div class="flex items-center gap-2.5">
-              <div class="w-10 h-10 rounded-full bg-brand-800 text-white flex items-center justify-center text-xs"><i class="fas fa-lock"></i></div>
-              <div>
-                <p class="text-xs font-extrabold">${escapeHtml(g.name)}</p>
-                <p class="text-[10px] text-zinc-400">جروب خاص • ${(g.members || []).length} أعضاء</p>
+        .slice()
+        .sort((a, b) => (b.lastMessageAt || 0) - (a.lastMessageAt || 0));
+
+      // دمج الأصدقاء والجروبات حسب أحدث رسالة (الجروبات ذات الرسائل الأحدث تظهر في البداية)
+      const merged = [];
+      friendUsers.forEach(u => {
+        merged.push({ kind: 'friend', lastMessageAt: u.lastMessageAt || 0, unreadCount: u.unreadCount || 0, key: u.username });
+      });
+      sortedGroups.forEach(g => {
+        merged.push({ kind: 'group', lastMessageAt: g.lastMessageAt || 0, unreadCount: 0, key: g.id });
+      });
+      merged.sort((a, b) => {
+        if ((b.unreadCount > 0) !== (a.unreadCount > 0)) return b.unreadCount > 0 ? 1 : -1;
+        return (b.lastMessageAt || 0) - (a.lastMessageAt || 0);
+      });
+
+      const friendHtmlByUser = {};
+      // أعد بناء HTML الأصدقاء كخريطة
+      friendUsers.forEach(u => {
+        const isFollowing = myFollowing.includes(u.username);
+        const dmId = [currentUser.username, u.username].sort().join('_dm_');
+        const hasUnread = u.unreadCount > 0;
+        friendHtmlByUser[u.username] = `
+          <div class="friend-item relative bg-white dark:bg-zinc-900 p-2.5 rounded-2xl border ${hasUnread ? 'border-red-500/70 bg-red-500/5' : 'border-zinc-200 dark:border-zinc-800'} flex items-center justify-between transition" data-username="${u.username}" data-dmid="${dmId}" data-displayname="${escapeHtml(u.displayName)}" data-avatar="${u.avatar}">
+            <div onclick="openChat('dm', '${dmId}', '${u.displayName}', '@${u.username}', '${u.avatar}', '${u.username}')" class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+              <div class="relative shrink-0">
+                <img src="${u.avatar}" class="w-10 h-10 rounded-full object-cover">
+                ${hasUnread ? `<span class="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-red-600 text-white text-[9px] font-extrabold flex items-center justify-center ring-2 ring-white dark:ring-zinc-900">${u.unreadCount}</span>` : ''}
+              </div>
+              <div class="truncate">
+                <div class="flex items-center gap-1.5">
+                  <p class="text-xs font-extrabold truncate">${escapeHtml(u.displayName)}</p>
+                  ${hasUnread ? `<span class="text-[9px] bg-red-600 text-white px-1.5 py-0.5 rounded-full font-bold">رسالة جديدة</span>` : ''}
+                </div>
+                <p class="text-[10px] ${hasUnread ? 'text-red-600 dark:text-red-400 font-bold' : 'text-zinc-400'} truncate">${escapeHtml(u.lastText || '@' + u.username)}</p>
               </div>
             </div>
-            <span class="text-[10px] bg-brand-50 dark:bg-brand-950 text-brand-800 dark:text-emerald-400 px-2 py-1 rounded-lg font-bold">دخول</span>
+            <div class="flex items-center gap-1 shrink-0 mr-1.5">
+              <button onclick="openUserProfile('${u.username}')" class="w-7 h-7 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center justify-center text-[11px]" title="الملف الشخصي">
+                <i class="fas fa-user"></i>
+              </button>
+              <button onclick="toggleFollow('${u.username}')" class="px-2 py-1 rounded-xl text-[10px] font-bold ${isFollowing ? 'bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300' : 'bg-brand-800 text-white'}">
+                ${isFollowing ? 'متابَع' : 'متابعة'}
+              </button>
+              <button onclick="openChat('dm', '${dmId}', '${u.displayName}', '@${u.username}', '${u.avatar}', '${u.username}')" class="w-7 h-7 rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-800 dark:text-emerald-400 flex items-center justify-center text-[11px]">
+                <i class="fas fa-comment"></i>
+              </button>
+            </div>
+            <div id="friend-actions-${u.username}" class="friend-actions-menu hidden absolute left-2 right-2 top-full mt-1 z-30 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-2xl shadow-xl p-1.5 flex flex-col gap-1">
+              <button onclick="event.stopPropagation(); deleteFriendChat('${u.username}', '${dmId}')" class="w-full text-right px-3 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 text-[11px] font-bold flex items-center gap-2">
+                <i class="fas fa-trash text-xs"></i> حذف المحادثة
+              </button>
+              <button onclick="event.stopPropagation(); blockUserFromFriends('${u.username}')" class="w-full text-right px-3 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 text-[11px] font-bold flex items-center gap-2">
+                <i class="fas fa-ban text-xs"></i> حظر
+              </button>
+              <button onclick="event.stopPropagation(); reportUser('${u.username}')" class="w-full text-right px-3 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-600 text-[11px] font-bold flex items-center gap-2">
+                <i class="fas fa-flag text-xs"></i> إبلاغ عن الحساب
+              </button>
+            </div>
           </div>
-        `).join('');
+        `;
+      });
 
-      box.innerHTML = (friendsHtml + groupsHtml) || `<p class="text-center text-xs text-zinc-400 py-8">لا يوجد أصدقاء أو جروبات خاصة بعد</p>`;
+      const groupHtmlById = {};
+      sortedGroups.forEach(g => {
+        const hasRecent = (g.lastMessageAt || 0) > 0;
+        const lastPreview = g.lastText
+          ? (g.lastSenderName ? `${g.lastSenderName}: ${g.lastText}` : g.lastText)
+          : `جروب خاص • ${(g.members || []).length} أعضاء`;
+        groupHtmlById[g.id] = `
+          <div onclick="openChat('group', '${g.id}', '${g.name}', 'جروب خاص • ${(g.members || []).length} أعضاء', '')" class="bg-white dark:bg-zinc-900 p-2.5 rounded-2xl border ${hasRecent ? 'border-brand-700/40' : 'border-zinc-200 dark:border-zinc-800'} flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-10 h-10 rounded-full bg-brand-800 text-white flex items-center justify-center text-xs shrink-0"><i class="fas fa-lock"></i></div>
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold truncate">${escapeHtml(g.name)}</p>
+                <p class="text-[10px] ${hasRecent ? 'text-brand-800 dark:text-emerald-400 font-bold' : 'text-zinc-400'} truncate">${escapeHtml(lastPreview)}</p>
+              </div>
+            </div>
+            <span class="text-[10px] bg-brand-50 dark:bg-brand-950 text-brand-800 dark:text-emerald-400 px-2 py-1 rounded-lg font-bold shrink-0">دخول</span>
+          </div>
+        `;
+      });
+
+      const mergedHtml = merged.map(item => {
+        if (item.kind === 'friend') return friendHtmlByUser[item.key] || '';
+        return groupHtmlById[item.key] || '';
+      }).join('');
+
+      box.innerHTML = mergedHtml || `<p class="text-center text-xs text-zinc-400 py-8">لا يوجد أصدقاء أو جروبات خاصة بعد</p>`;
       attachFriendLongPress();
     };
 
@@ -6816,29 +6958,26 @@
 
       try {
         let avatar = currentUser.avatar;
-        let avatarUploadFailed = false;
         if (file) {
           btn.textContent = "جاري تحديث الصورة...";
           try {
-            const up = await uploadMedia(file);
+            const up = await uploadToCloudinary(file, null, 'content');
             avatar = up.url;
-          } catch (uploadError) {
-            // تُحفظ بقية التعديلات مع الإبقاء على الصورة الحالية، دون data URL.
-            console.error(uploadError);
-            avatarUploadFailed = true;
+          } catch (cloudErr) {
+            avatar = await compressImageToDataURL(file, 300, 0.82);
           }
         }
 
         await updateDoc(doc(db, "users", currentUser.username), { displayName, bio, avatar });
         currentUser = { ...currentUser, displayName, bio, avatar };
+        allUsers = allUsers.map(u => u.username === currentUser.username ? { ...u, displayName, bio, avatar } : u);
         saveAccountLocally(currentUser);
         updateProfileUI();
+        refreshContentAuthorProfiles();
         renderMissionsModal();
         fileInput.value = '';
         closeEditProfilePage();
-        showToast(avatarUploadFailed
-          ? "تم حفظ الاسم والنبذة، لكن تعذر رفع الصورة وبقيت الصورة الحالية"
-          : "تم تحديث ملفك الشخصي وصورتك بنجاح");
+        showToast("تم تحديث ملفك الشخصي وصورتك بنجاح");
       } catch (e) {
         console.error(e);
         showToast("تعذر حفظ التعديلات: " + (e.message || "حاول مرة أخرى"));
