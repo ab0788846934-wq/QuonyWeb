@@ -70,10 +70,10 @@
       to { opacity: 1; transform: translateX(0); }
     }
     .tab-anim-from-right {
-      animation: tabSlideFromRight 0.28s ease-out;
+      animation: tabSlideFromRight 0.14s ease-out;
     }
     .tab-anim-from-left {
-      animation: tabSlideFromLeft 0.28s ease-out;
+      animation: tabSlideFromLeft 0.14s ease-out;
     }
 
     /* إطار التطبيق يتكيّف مع كل الشاشات */
@@ -137,6 +137,20 @@
       font-size: 13.5px;
       line-height: 1.55;
     }
+    .cut-hashtag {
+      color: #7dd3c0;
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .cut-hashtag:active { opacity: 0.75; }
+    /* استجابة أسرع للأزرار */
+    button, .nav-btn, label[for], [onclick] {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .transition { transition-duration: 120ms !important; }
+    .duration-200 { transition-duration: 120ms !important; }
+    .duration-300 { transition-duration: 150ms !important; }
   </style>
 </head>
 <body class="bg-stone-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 transition-colors duration-200 select-none">
@@ -850,6 +864,23 @@
       </div>
     </div>
 
+
+    <!-- صفحة نتائج الهاشتاق في Cuts -->
+    <div id="hashtag-page" class="hidden app-shell-fixed bg-stone-50 dark:bg-zinc-950 z-40 flex flex-col">
+      <div class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-3.5 py-2.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <button onclick="closeHashtagPage()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs shrink-0">
+            <i class="fas fa-arrow-right"></i>
+          </button>
+          <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300 truncate">هاشتاق <span id="hashtag-page-title" class="text-brand-700 dark:text-emerald-400" dir="ltr"></span></h3>
+        </div>
+        <span id="hashtag-page-count" class="text-[10px] font-bold bg-brand-800/15 text-brand-800 dark:text-emerald-400 px-2 py-0.5 rounded-full shrink-0">0</span>
+      </div>
+      <div id="hashtag-results-list" class="flex-1 overflow-y-auto p-3.5 space-y-2 text-xs no-scrollbar">
+        <p class="text-center text-zinc-400 py-8">لا توجد مقاطع بهذا الهاشتاق</p>
+      </div>
+    </div>
+
     <!-- ==================== صفحة الفيديوهات المحفوظة ==================== -->
     <div id="saved-cuts-page" class="hidden app-shell-fixed bg-stone-50 dark:bg-zinc-950 z-40 flex flex-col">
       <div class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-3.5 py-2.5 flex items-center justify-between shrink-0">
@@ -1393,6 +1424,29 @@
       </div>
     </div>
 
+
+    <!-- تأكيد منع المحتوى الإباحي قبل رفع وسائط -->
+    <div id="media-policy-modal" class="hidden fixed inset-0 bg-black/60 z-[75] flex items-center justify-center p-3">
+      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-full bg-red-600/15 text-red-600 flex items-center justify-center"><i class="fas fa-shield-alt"></i></div>
+          <h3 class="font-extrabold text-xs text-red-600">تنبيه مهم قبل الإرسال</h3>
+        </div>
+        <p class="text-[11px] leading-relaxed text-zinc-700 dark:text-zinc-300">
+          يُمنع منعاً باتاً نشر أو إرسال أي محتوى إباحي أو عُري أو مواد جنسية صريحة داخل Quony.
+          في حال اكتشاف مخالفة، قد تتعرّض لإجراءات داخل المنصة وقد تُعرّضك للمساءلة أو غرامات قانونية وفق القوانين المعمول بها.
+        </p>
+        <label class="flex items-start gap-2 text-[11px] text-zinc-700 dark:text-zinc-300">
+          <input type="checkbox" id="media-policy-check" class="mt-0.5 accent-brand-700 w-3.5 h-3.5 shrink-0">
+          <span>أقرّ بأن وسائطي لا تتضمن محتوى إباحياً أو عُري، وأتحمّل المسؤولية كاملة.</span>
+        </label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="cancelMediaPolicy()" class="py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 text-xs font-extrabold">إلغاء</button>
+          <button type="button" id="media-policy-confirm-btn" onclick="confirmMediaPolicy()" class="py-2 rounded-xl bg-brand-800 hover:bg-brand-700 text-white text-xs font-extrabold">متابعة الإرسال</button>
+        </div>
+      </div>
+    </div>
+
     <!-- نافذة تأكيد مخصصة بأسلوب الموقع -->
     <div id="confirm-modal" class="hidden fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-3">
       <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl">
@@ -1534,7 +1588,7 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 3200);
+      setTimeout(() => t.classList.add('hidden'), 2000);
     };
 
     // ==================== نافذة تأكيد مخصصة ====================
@@ -2003,11 +2057,140 @@
     }
 
     // نص الرسالة مع منشن + إيموجي مخصص مضمّن جنب النص
+
+    // ==================== هاشتاقات Cuts ====================
+    function extractHashtags(text) {
+      const src = String(text || '');
+      const re = /#([\u0600-\u06FFa-zA-Z_][\u0600-\u06FFa-zA-Z0-9_]{0,40})/g;
+      const found = new Set();
+      let m;
+      while ((m = re.exec(src)) !== null) {
+        found.add(m[1].toLowerCase());
+      }
+      return [...found].slice(0, 20);
+    }
+
+    function formatCutCaptionHtml(text) {
+      let safe = escapeHtml(text || '');
+      // هاشتاق (ليس رقماً خالصاً مثل #1 للإيموجي)
+      safe = safe.replace(/#([\u0600-\u06FFa-zA-Z_][\u0600-\u06FFa-zA-Z0-9_]{0,40})/g, (match, tag) => {
+        const safeTag = escapeHtml(tag);
+        return `<button type="button" onclick="event.stopPropagation(); openHashtagPage('${safeTag.replace(/'/g, "\\'")}')" class="cut-hashtag">#${safeTag}</button>`;
+      });
+      safe = safe.replace(/@([a-zA-Z0-9_]+)/g, (match, uname) => {
+        return `<button type="button" onclick="event.stopPropagation(); openUserProfile('${uname}')" class="text-emerald-300 underline font-bold hover:opacity-80">@${uname}</button>`;
+      });
+      return safe;
+    }
+
+    function cutMatchesHashtag(cut, tag) {
+      if (!cut || !tag) return false;
+      const t = String(tag).toLowerCase();
+      const list = cut.hashtags || extractHashtags(cut.text || cut.caption || '');
+      return (list || []).some(h => String(h).toLowerCase() === t);
+    }
+
+    window.openHashtagPage = (tag) => {
+      const clean = String(tag || '').trim().replace(/^#/, '');
+      if (!clean) return;
+      pauseAllCutVideos();
+      document.getElementById('hashtag-page-title').textContent = '#' + clean;
+      const matched = (allCuts || []).filter(c => !isBlockedUser(c.senderUsername || c.authorUsername || '') && cutMatchesHashtag(c, clean));
+      document.getElementById('hashtag-page-count').textContent = String(matched.length);
+      const box = document.getElementById('hashtag-results-list');
+      if (!matched.length) {
+        box.innerHTML = `<p class="text-center text-zinc-400 py-8">لا توجد مقاطع بالهاشتاق #${escapeHtml(clean)} حالياً</p>`;
+      } else {
+        box.innerHTML = matched.map(c => {
+          const realId = c._realCutId || c.id;
+          const isVideo = c.msgType === 'video' || c.mediaType === 'video' || (c.mediaUrl && String(c.mediaUrl).match(/\.(mp4|webm|mov)/i));
+          const author = resolveUserProfile(c.senderUsername || c.authorUsername, c);
+          const cap = c.text || c.caption || '';
+          return `
+            <button type="button" onclick="closeHashtagPage(); openSpecificCutInFeed('${realId}')" class="w-full text-right bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden flex gap-2.5 p-2 hover:border-brand-700 transition">
+              <div class="w-16 h-20 rounded-xl overflow-hidden bg-black shrink-0">
+                ${isVideo
+                  ? `<video src="${c.mediaUrl}" muted playsinline preload="metadata" class="w-full h-full object-cover"></video>`
+                  : `<img src="${c.mediaUrl}" class="w-full h-full object-cover" alt="">`
+                }
+              </div>
+              <div class="flex-1 min-w-0 py-0.5">
+                <p class="font-extrabold text-[11px] truncate">${escapeHtml(author.displayName)}</p>
+                <p class="text-[10px] text-zinc-500 truncate" dir="ltr">@${escapeHtml(author.username)}</p>
+                <p class="text-[11px] mt-1 line-clamp-2 text-zinc-700 dark:text-zinc-300">${escapeHtml(cap).slice(0, 120)}</p>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+      document.getElementById('hashtag-page').classList.remove('hidden');
+    };
+
+    window.closeHashtagPage = () => {
+      document.getElementById('hashtag-page').classList.add('hidden');
+    };
+
+    // ==================== تحذير المحتوى قبل رفع وسائط ====================
+    let pendingMediaPolicyAction = null;
+
+    function requestMediaPolicyConfirm(actionFn) {
+      pendingMediaPolicyAction = actionFn;
+      const chk = document.getElementById('media-policy-check');
+      if (chk) chk.checked = false;
+      openModal('media-policy-modal');
+    }
+
+    window.cancelMediaPolicy = () => {
+      pendingMediaPolicyAction = null;
+      closeModal('media-policy-modal');
+      const createFile = document.getElementById('create-file-input');
+      if (createFile) createFile.value = '';
+      const chatFile = document.getElementById('chat-media-input');
+      if (chatFile) chatFile.value = '';
+      selectedCreateFile = null;
+      const label = document.getElementById('create-file-label');
+      if (label) label.textContent = 'اضغط لاختيار صورة أو فيديو من جهازك';
+    };
+
+    window.confirmMediaPolicy = () => {
+      const chk = document.getElementById('media-policy-check');
+      if (!chk || !chk.checked) {
+        showToast('يجب الموافقة على التعهد قبل المتابعة');
+        return;
+      }
+      const fn = pendingMediaPolicyAction;
+      pendingMediaPolicyAction = null;
+      closeModal('media-policy-modal');
+      if (typeof fn === 'function') fn();
+    };
+
+    function getCustomEmojiByCode(codeNum) {
+      const n = Number(codeNum);
+      if (!n || !allCustomEmojis || !allCustomEmojis.length) return null;
+      let em = allCustomEmojis.find(e => Number(e.code) === n);
+      if (em) return em;
+      // توافق مع إيموجيات قديمة بلا code: ترتيب حسب تاريخ الرفع
+      const ordered = [...allCustomEmojis].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      return ordered[n - 1] || null;
+    }
+
+    function getCustomEmojiById(eid) {
+      if (!eid || !allCustomEmojis) return null;
+      return allCustomEmojis.find(e => e.id === eid) || null;
+    }
+
     function formatMessageHtml(text) {
       let safe = escapeHtml(text || '');
-      // [[ce:ID]] -> صورة إيموجي مضمنة
+      // #1 #2 ... إيموجي مخصص برقم قصير
+      safe = safe.replace(/#(\d{1,4})(?![\u0600-\u06FFa-zA-Z0-9_])/g, (match, num) => {
+        const em = getCustomEmojiByCode(num);
+        if (!em || !em.url) return match;
+        const tip = escapeHtml(em.name || ('#' + num));
+        return `<img src="${em.url}" alt="${tip}" title="${tip}" class="ce-inline" draggable="false">`;
+      });
+      // توافق مع الرسائل القديمة [[ce:ID]]
       safe = safe.replace(/\[\[ce:([a-zA-Z0-9_-]+)\]\]/g, (match, eid) => {
-        const em = (typeof allCustomEmojis !== 'undefined' ? allCustomEmojis : []).find(e => e.id === eid);
+        const em = getCustomEmojiById(eid);
         if (!em || !em.url) return match;
         const tip = escapeHtml(em.name || 'إيموجي');
         return `<img src="${em.url}" alt="${tip}" title="${tip}" class="ce-inline" draggable="false">`;
@@ -4989,30 +5172,43 @@
         grid.innerHTML = `<p class="col-span-6 text-[10px] text-zinc-400 text-center py-1">لا توجد إيموجيات مخصصة بعد</p>`;
         return;
       }
-      grid.innerHTML = allCustomEmojis.map(em => `
-        <button type="button" onclick="insertCustomEmoji('${em.id}')" class="w-10 h-10 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:scale-110 transition flex items-center justify-center p-1" title="${escapeHtml(em.name || '')}">
+      const ordered = [...allCustomEmojis].sort((a, b) => (Number(a.code) || 0) - (Number(b.code) || 0) || (a.createdAt || 0) - (b.createdAt || 0));
+      grid.innerHTML = ordered.map((em, i) => {
+        const code = Number(em.code) || (i + 1);
+        return `
+        <button type="button" onclick="insertCustomEmoji('${em.id}')" class="relative w-10 h-10 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:scale-110 transition flex items-center justify-center p-1" title="${escapeHtml((em.name || '') + ' #' + code)}">
           <img src="${em.url}" class="w-full h-full object-contain" alt="" draggable="false">
-        </button>
-      `).join('');
+          <span class="absolute bottom-0 left-0 right-0 text-[8px] font-extrabold bg-black/55 text-white leading-none py-0.5">#${code}</span>
+        </button>`;
+      }).join('');
     }
 
     window.insertCustomEmoji = (emojiId) => {
       if (!emojiId) return;
       const input = document.getElementById('chat-text-input');
       if (!input) return;
-      const token = `[[ce:${emojiId}]]`;
+      const em = getCustomEmojiById(emojiId);
+      let code = em && em.code ? Number(em.code) : 0;
+      if (!code) {
+        const ordered = [...(allCustomEmojis || [])].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        const idxE = ordered.findIndex(x => x.id === emojiId);
+        code = idxE >= 0 ? idxE + 1 : 1;
+      }
+      const token = `#${code}`;
       const start = input.selectionStart ?? input.value.length;
-      const end = input.selectionEnd ?? input.value.length;
+      const endPos = input.selectionEnd ?? input.value.length;
       const before = input.value.slice(0, start);
-      const after = input.value.slice(end);
-      input.value = before + token + after;
-      const pos = start + token.length;
+      const after = input.value.slice(endPos);
+      const needSpaceBefore = before.length && !/\s$/.test(before);
+      const needSpaceAfter = after.length && !/^\s/.test(after);
+      const piece = (needSpaceBefore ? ' ' : '') + token + (needSpaceAfter ? ' ' : '');
+      input.value = before + piece + after;
+      const pos = before.length + piece.length;
       input.focus();
       try {
         input.setSelectionRange(pos, pos);
       } catch (e) {}
       if (typeof autoResizeChatInput === 'function') autoResizeChatInput(input);
-      // لا نغلق لوحة الملصقات حتى يتمكن المستخدم من إضافة أكثر من إيموجي
     };
 
     window.openAdminEmojisPage = () => {
@@ -5043,7 +5239,7 @@
           <div class="flex items-center gap-2.5 min-w-0">
             <img src="${em.url}" class="w-10 h-10 rounded-xl object-contain bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 shrink-0">
             <div class="min-w-0">
-              <p class="font-extrabold text-[11px] truncate">${escapeHtml(em.name || 'بدون اسم')}</p>
+              <p class="font-extrabold text-[11px] truncate"><span class="text-brand-700 dark:text-emerald-400">#${Number(em.code) || '—'}</span> ${escapeHtml(em.name || 'بدون اسم')}</p>
               <p class="text-[9px] text-zinc-400 truncate" dir="ltr">${escapeHtml(em.id)}</p>
             </div>
           </div>
@@ -5070,9 +5266,13 @@
       showToast('جاري رفع الإيموجي...');
       try {
         const up = await uploadMedia(file, null, 'chat');
+        const usedCodes = new Set((allCustomEmojis || []).map(e => Number(e.code)).filter(n => n > 0));
+        let nextCode = 1;
+        while (usedCodes.has(nextCode)) nextCode += 1;
         await addDoc(collection(db, 'custom_emojis'), {
           url: up.url,
           name,
+          code: nextCode,
           createdAt: Date.now(),
           createdBy: SYSTEM_ADMIN_USERNAME
         });
@@ -5175,21 +5375,23 @@
     window.handleChatMediaUpload = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      const statusBar = document.getElementById('chat-status-bar');
-      const pctText = document.getElementById('chat-upload-percent');
-      statusBar.classList.remove('hidden');
-      document.getElementById('chat-status-text').textContent = "جاري رفع الملف للدردشة...";
-
-      try {
-        const res = await uploadMedia(file, (pct) => { pctText.textContent = pct + '%'; }, 'chat');
-        const type = getMediaKind(file) === 'video' ? 'video' : 'image';
-        await pushMessageToChat({ msgType: type, mediaUrl: res.url, text: '' });
-      } catch (err) {
-        showToast("فشل رفع الملف: " + err.message);
-      } finally {
-        statusBar.classList.add('hidden');
-        e.target.value = '';
-      }
+      const inputEl = e.target;
+      requestMediaPolicyConfirm(async () => {
+        const statusBar = document.getElementById('chat-status-bar');
+        const pctText = document.getElementById('chat-upload-percent');
+        statusBar.classList.remove('hidden');
+        document.getElementById('chat-status-text').textContent = "جاري رفع الملف للدردشة...";
+        try {
+          const res = await uploadMedia(file, (pct) => { pctText.textContent = pct + '%'; }, 'chat');
+          const type = getMediaKind(file) === 'video' ? 'video' : 'image';
+          await pushMessageToChat({ msgType: type, mediaUrl: res.url, text: '' });
+        } catch (err) {
+          showToast("فشل رفع الملف: " + err.message);
+        } finally {
+          statusBar.classList.add('hidden');
+          inputEl.value = '';
+        }
+      });
     };
 
     let voiceCancelRequested = false;
@@ -5454,8 +5656,13 @@
     window.handleCreateFileSelect = (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      selectedCreateFile = file;
-      document.getElementById('create-file-label').textContent = `تم اختيار: ${file.name}`;
+      // أعد اختيار الملف بعد التعهد
+      const input = e.target;
+      requestMediaPolicyConfirm(() => {
+        selectedCreateFile = file;
+        document.getElementById('create-file-label').textContent = `تم اختيار: ${file.name}`;
+      });
+      // إن ألغى المستخدم ننظّف لاحقاً من cancelMediaPolicy
     };
 
     window.submitCreateContent = async () => {
@@ -5495,10 +5702,12 @@
         }
 
         if (createType === 'cut') {
+          const cutHashtags = extractHashtags(caption);
           const cutDoc = await addDoc(collection(db, "chats", CUTS_STREAM_CHAT_ID, "messages"), {
             msgType: mediaType === 'video' ? 'video' : 'image',
             mediaUrl,
             text: caption,
+            hashtags: cutHashtags,
             senderUsername: currentUser.username,
             senderName: currentUser.displayName,
             senderAvatar: currentUser.avatar,
@@ -5603,7 +5812,15 @@
     }
 
     window.handleCutVideoClick = (videoEl, event) => {
-      if (event && event.detail >= 2) return;
+      // detail>=2 يعني ثاني نقرة في سلسلة double-click بالمتصفح:
+      // يجب إلغاء مؤقت الإيقاف/التشغيل وإلا الفيديو يتوقف بالغلط بعد الإعجاب.
+      if (event && event.detail >= 2) {
+        if (singleClickCutTimers.has(videoEl)) {
+          clearTimeout(singleClickCutTimers.get(videoEl));
+          singleClickCutTimers.delete(videoEl);
+        }
+        return;
+      }
       const key = videoEl;
       if (singleClickCutTimers.has(key)) {
         clearTimeout(singleClickCutTimers.get(key));
@@ -5617,12 +5834,18 @@
       const timer = setTimeout(() => {
         singleClickCutTimers.delete(key);
         performSingleCutToggle(videoEl);
-      }, 280);
+      }, 260);
       singleClickCutTimers.set(key, timer);
     };
 
     window.handleCutImageClick = (imgEl, event) => {
-      if (event && event.detail >= 2) return;
+      if (event && event.detail >= 2) {
+        if (singleClickCutTimers.has(imgEl)) {
+          clearTimeout(singleClickCutTimers.get(imgEl));
+          singleClickCutTimers.delete(imgEl);
+        }
+        return;
+      }
       const key = imgEl;
       if (singleClickCutTimers.has(key)) {
         clearTimeout(singleClickCutTimers.get(key));
@@ -5632,25 +5855,34 @@
         if (cutId) handleCutDoubleTap(cutId, cardEl, event);
         return;
       }
-      singleClickCutTimers.set(key, setTimeout(() => singleClickCutTimers.delete(key), 280));
+      singleClickCutTimers.set(key, setTimeout(() => singleClickCutTimers.delete(key), 260));
     };
 
-        window.handleCutDoubleTap = async (cutId, cardEl, event) => {
+    window.handleCutDoubleTap = async (cutId, cardEl, event) => {
       if (event) {
         event.preventDefault();
         event.stopPropagation();
       }
       const videoEl = cardEl ? cardEl.querySelector('.cut-video-player') : null;
+      const wasPlaying = !!(videoEl && !videoEl.paused);
       if (videoEl && singleClickCutTimers.has(videoEl)) {
         clearTimeout(singleClickCutTimers.get(videoEl));
         singleClickCutTimers.delete(videoEl);
+      }
+      // حافظ على تشغيل الفيديو بعد الإعجاب بالنقر المزدوج
+      if (videoEl && wasPlaying) {
+        try {
+          const p = videoEl.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (e) {}
       }
 
       // أنيميشن القلب فوراً عند النقر مرتين
       playDoubleTapHeart(cardEl);
 
       if (!currentUser || !cutId) return;
-      await toggleLikeCut(cutId, { forceLike: true, showHeart: false });
+      // لا ننتظر الشبكة حتى لا يبدو الموقع بطيئاً
+      toggleLikeCut(cutId, { forceLike: true, showHeart: false });
     };
 
     function setupCutsAutoPlay() {
@@ -5902,7 +6134,7 @@
                     : '')
                 }
               </div>
-              ${captionText ? `<p class="text-xs text-white/95 leading-relaxed drop-shadow">${formatMentionsHtml(captionText)}</p>` : ''}
+              ${captionText ? `<p class="text-xs text-white/95 leading-relaxed drop-shadow">${formatCutCaptionHtml(captionText)}</p>` : ''}
             </div>
           </div>
         `;
