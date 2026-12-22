@@ -15,15 +15,15 @@
           fontFamily: { sans: ['Cairo', 'sans-serif'] },
           colors: {
             brand: {
-              50: '#ecfdf5',
-              100: '#d1fae5',
-              200: '#a7f3d0',
-              500: '#10b981',
-              600: '#059669',
-              700: '#047857',
-              800: '#065f46',
-              900: '#064e3b',
-              950: '#022c22',
+              50: '#f0fdf7',
+              100: '#dcfceb',
+              200: '#bbf7d6',
+              500: '#64DCA4',
+              600: '#3fc98d',
+              700: '#2aab74',
+              800: '#1f8a5c',
+              900: '#166b48',
+              950: '#0d3f2b',
             }
           }
         }
@@ -123,6 +123,19 @@
     }
     @media (min-width: 1280px) {
       .app-shell, .app-shell-fixed { max-width: min(100vw, 30rem); }
+    }
+    /* إيموجي مخصص داخل نص الرسالة (جنب النص مثل 🙂) */
+    .ce-inline {
+      display: inline-block;
+      width: 1.4em;
+      height: 1.4em;
+      vertical-align: -0.28em;
+      object-fit: contain;
+      margin: 0 1px;
+    }
+    .chat-msg-text {
+      font-size: 13.5px;
+      line-height: 1.55;
     }
   </style>
 </head>
@@ -539,8 +552,17 @@
         <button onclick="cancelReply()" class="w-6 h-6 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-500"><i class="fas fa-times text-xs"></i></button>
       </div>
 
-      <div id="stickers-panel" class="hidden relative z-10 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 p-3 space-y-2.5 max-h-60 overflow-y-auto shrink-0">
-        <div class="flex items-center justify-between">
+      <div id="stickers-panel" class="hidden relative z-10 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 p-3 space-y-2.5 max-h-72 overflow-y-auto shrink-0">
+        <div>
+          <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 mb-1.5 flex items-center gap-1">
+            <i class="far fa-smile text-[10px]"></i> إيموجيات مخصصة
+            <span class="text-[9px] font-bold text-zinc-400">(تظهر جنب النص)</span>
+          </p>
+          <div id="custom-emojis-grid" class="grid grid-cols-6 gap-1.5 min-h-[2.5rem]">
+            <p class="col-span-6 text-[10px] text-zinc-400 text-center py-1">لا توجد إيموجيات مخصصة بعد</p>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-1 border-t border-zinc-100 dark:border-zinc-800">
           <span class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400">ملصقاتي المخصصة من صوري</span>
           <label class="px-2.5 py-1 rounded-full bg-brand-800 hover:bg-brand-700 text-white text-[10px] font-bold cursor-pointer flex items-center gap-1">
             <i class="fas fa-plus"></i> إنشاء ملصق من صورة
@@ -580,7 +602,7 @@
         </button>
 
         <div class="flex-1 flex items-end bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/70 dark:border-zinc-800 rounded-2xl px-3.5 py-1.5">
-          <textarea id="chat-text-input" rows="1" oninput="handleChatInputTypingAndMention(); autoResizeChatInput(this)" onkeydown="handleChatTextKeydown(event)" placeholder="اكتب رسالة أو @ للمنشن..." class="w-full bg-transparent py-0.5 text-xs focus:outline-none resize-none max-h-24 overflow-y-auto leading-5"></textarea>
+          <textarea id="chat-text-input" rows="1" oninput="handleChatInputTypingAndMention(); autoResizeChatInput(this)" onkeydown="handleChatTextKeydown(event)" placeholder="اكتب رسالة أو @ للمنشن..." class="w-full bg-transparent py-0.5 text-[13.5px] focus:outline-none resize-none max-h-24 overflow-y-auto leading-5"></textarea>
         </div>
 
         <label id="chat-attach-btn" class="w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:text-brand-700 flex items-center justify-center cursor-pointer transition shrink-0" title="إرسال صورة أو ملف">
@@ -773,6 +795,17 @@
           <div id="settings-accounts-list" class="space-y-1"></div>
         </div>
 
+        <div id="admin-emojis-settings-entry" class="hidden flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800/80 cursor-pointer hover:border-brand-700 transition" onclick="openAdminEmojisPage()">
+          <div class="flex items-center gap-2">
+            <i class="far fa-smile text-brand-600 text-xs"></i>
+            <div>
+              <p class="text-xs font-bold">إدارة الإيموجيات المخصصة</p>
+              <p class="text-[10px] text-zinc-500">رفع وحذف إيموجيات تظهر للجميع في الدردشة</p>
+            </div>
+          </div>
+          <i class="fas fa-chevron-left text-zinc-400 text-xs"></i>
+        </div>
+
         <div id="admin-reports-settings-entry" class="hidden flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800/80 cursor-pointer hover:border-brand-700 transition" onclick="openAdminReportsPage()">
           <div class="flex items-center gap-2">
             <i class="fas fa-flag text-amber-500 text-xs"></i>
@@ -786,6 +819,34 @@
 
         <button onclick="logoutToAuth(false)" class="w-full py-2.5 rounded-xl bg-red-600/10 text-red-600 font-bold text-xs hover:bg-red-600 hover:text-white transition">تسجيل الخروج</button>
         <p class="text-center text-[10px] text-zinc-400 pb-4">تطوير Booder • إصدار Quony</p>
+      </div>
+    </div>
+
+
+    <!-- صفحة إدارة الإيموجيات المخصصة (حساب النظام فقط) -->
+    <div id="admin-emojis-page" class="hidden app-shell-fixed bg-stone-50 dark:bg-zinc-950 z-40 flex flex-col">
+      <div class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-3.5 py-2.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button onclick="closeAdminEmojisPage()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs">
+            <i class="fas fa-arrow-right"></i>
+          </button>
+          <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">إدارة الإيموجيات المخصصة</h3>
+        </div>
+        <span id="admin-emojis-count" class="text-[10px] font-bold bg-brand-800/15 text-brand-800 dark:text-emerald-400 px-2 py-0.5 rounded-full">0</span>
+      </div>
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3 no-scrollbar">
+        <div class="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-3 space-y-2">
+          <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400">رفع إيموجي جديد</p>
+          <p class="text-[10px] text-zinc-500">صورة مربعة صغيرة مفضّلة (PNG شفاف). الإيموجي يظهر داخل نص الرسالة وليس كملصق منفصل.</p>
+          <input type="text" id="admin-emoji-name" maxlength="20" placeholder="اسم اختياري (مثال: قوني)" class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs focus:outline-none">
+          <label class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-700 text-white text-[11px] font-extrabold text-center cursor-pointer block transition">
+            <i class="fas fa-upload ml-1"></i> اختيار صورة ورفعها
+            <input type="file" id="admin-emoji-file" accept="image/*" class="hidden" onchange="adminUploadCustomEmoji(event)">
+          </label>
+        </div>
+        <div id="admin-emojis-list" class="space-y-2 text-xs">
+          <p class="text-center text-zinc-400 py-6">لا توجد إيموجيات بعد</p>
+        </div>
       </div>
     </div>
 
@@ -1419,6 +1480,8 @@
     let allCuts = [];
     let cutsFeedOrderIds = [];
     let allStories = [];
+    let allCustomEmojis = [];
+    let customEmojisUnsubscribe = null;
     let allGroups = [];
     let allNotifications = [];
     let dmThreadsMap = {};
@@ -1900,6 +1963,8 @@
       updateProfileUI();
       const entry = document.getElementById('admin-reports-settings-entry');
       if (entry) entry.classList.toggle('hidden', !isSystemAdmin());
+      const emojiEntry = document.getElementById('admin-emojis-settings-entry');
+      if (emojiEntry) emojiEntry.classList.toggle('hidden', !isSystemAdmin());
       if (isSystemAdmin()) subscribeAdminReports();
     };
 
@@ -1910,10 +1975,10 @@
     // ==================== نظام المنشن (@) واقتراح المتابعين ====================
     function escapeHtml(str) {
       return String(str || '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
 
@@ -1935,6 +2000,22 @@
       return safe.replace(/@([a-zA-Z0-9_]+)/g, (match, uname) => {
         return `<button type="button" onclick="event.stopPropagation(); openUserProfile('${uname}')" class="text-emerald-300 dark:text-emerald-400 underline font-bold hover:opacity-80">@${uname}</button>`;
       });
+    }
+
+    // نص الرسالة مع منشن + إيموجي مخصص مضمّن جنب النص
+    function formatMessageHtml(text) {
+      let safe = escapeHtml(text || '');
+      // [[ce:ID]] -> صورة إيموجي مضمنة
+      safe = safe.replace(/\[\[ce:([a-zA-Z0-9_-]+)\]\]/g, (match, eid) => {
+        const em = (typeof allCustomEmojis !== 'undefined' ? allCustomEmojis : []).find(e => e.id === eid);
+        if (!em || !em.url) return match;
+        const tip = escapeHtml(em.name || 'إيموجي');
+        return `<img src="${em.url}" alt="${tip}" title="${tip}" class="ce-inline" draggable="false">`;
+      });
+      safe = safe.replace(/@([a-zA-Z0-9_]+)/g, (match, uname) => {
+        return `<button type="button" onclick="event.stopPropagation(); openUserProfile('${uname}')" class="text-emerald-300 dark:text-emerald-400 underline font-bold hover:opacity-80">@${uname}</button>`;
+      });
+      return safe;
     }
 
     window.handleMentionInput = (inputId, boxId) => {
@@ -3561,6 +3642,7 @@
       });
       appUnsubscribers = [];
       listenersInitializedFor = null;
+      customEmojisUnsubscribe = null;
     }
 
     function initRealtimeListeners() {
@@ -3748,6 +3830,8 @@
       appUnsubscribers.push(onSnapshot(collection(db, "voice_rooms"), () => {
         renderVoiceRooms();
       }));
+
+      subscribeCustomEmojis();
 
       // تحميل فوري احتياطي حتى لا تظهر شاشة فارغة
       bootstrapCriticalData();
@@ -4606,7 +4690,7 @@
           : '';
         const replyQuoteHtml = m.replyTo
           ? `<div class="mb-1.5 px-2.5 py-1 rounded-xl text-[10px] border-r-2 ${isMe ? 'bg-black/15 border-white/80 text-white/95' : 'bg-zinc-200/80 dark:bg-zinc-800 border-brand-700 text-zinc-700 dark:text-zinc-300'}">
-               <span class="font-bold">${escapeHtml(replyQuoteName)}:</span> ${escapeHtml(m.replyTo.text)}
+               <span class="font-bold">${escapeHtml(replyQuoteName)}:</span> ${formatMessageHtml(m.replyTo.text || '')}
              </div>`
           : '';
 
@@ -4710,11 +4794,11 @@
           <div class="flex items-end gap-2 ${rowAlign}">
             ${!isMe ? `<img onclick="openUserProfile('${m.senderUsername}')" src="${liveSenderAvatar}" class="w-7 h-7 rounded-full object-cover shrink-0 cursor-pointer">` : ''}
             <div class="max-w-[78%] flex flex-col ${isMe ? 'items-end' : 'items-start'}">
-              <div data-msg-id="${m.id}" class="swipe-msg-target w-full px-3.5 py-2 text-xs shadow-2xs ${bubbleStyle}">
+              <div data-msg-id="${m.id}" class="swipe-msg-target w-full px-3.5 py-2 text-[13.5px] shadow-2xs ${bubbleStyle}">
                 ${!isMe ? `<button onclick="openUserProfile('${m.senderUsername}')" class="block text-[10px] font-bold mb-0.5 text-brand-800 dark:text-emerald-400 hover:underline">${escapeHtml(liveSenderName)}</button>` : ''}
                 ${replyQuoteHtml}
                 ${mediaHtml}
-                ${m.text ? `<p class="leading-relaxed break-words whitespace-pre-wrap">${formatMentionsHtml(m.text)}</p>` : ''}
+                ${m.text ? `<p class="chat-msg-text leading-relaxed break-words whitespace-pre-wrap">${formatMessageHtml(m.text)}</p>` : ''}
                 ${sharedCutCardHtml}
               </div>
               ${reactionsBadgesHtml}
@@ -4896,10 +4980,165 @@
       await pushMessageToChat({ msgType: 'text', text });
     };
 
+
+    // ==================== إيموجيات مخصصة (يرفعها حساب النظام فقط) ====================
+    function renderCustomEmojisPicker() {
+      const grid = document.getElementById('custom-emojis-grid');
+      if (!grid) return;
+      if (!allCustomEmojis.length) {
+        grid.innerHTML = `<p class="col-span-6 text-[10px] text-zinc-400 text-center py-1">لا توجد إيموجيات مخصصة بعد</p>`;
+        return;
+      }
+      grid.innerHTML = allCustomEmojis.map(em => `
+        <button type="button" onclick="insertCustomEmoji('${em.id}')" class="w-10 h-10 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:scale-110 transition flex items-center justify-center p-1" title="${escapeHtml(em.name || '')}">
+          <img src="${em.url}" class="w-full h-full object-contain" alt="" draggable="false">
+        </button>
+      `).join('');
+    }
+
+    window.insertCustomEmoji = (emojiId) => {
+      if (!emojiId) return;
+      const input = document.getElementById('chat-text-input');
+      if (!input) return;
+      const token = `[[ce:${emojiId}]]`;
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      const before = input.value.slice(0, start);
+      const after = input.value.slice(end);
+      input.value = before + token + after;
+      const pos = start + token.length;
+      input.focus();
+      try {
+        input.setSelectionRange(pos, pos);
+      } catch (e) {}
+      if (typeof autoResizeChatInput === 'function') autoResizeChatInput(input);
+      // لا نغلق لوحة الملصقات حتى يتمكن المستخدم من إضافة أكثر من إيموجي
+    };
+
+    window.openAdminEmojisPage = () => {
+      if (!isSystemAdmin()) {
+        showToast('هذه الصفحة لحساب النظام فقط');
+        return;
+      }
+      closeSettingsPage();
+      document.getElementById('admin-emojis-page').classList.remove('hidden');
+      renderAdminEmojisList();
+    };
+
+    window.closeAdminEmojisPage = () => {
+      document.getElementById('admin-emojis-page').classList.add('hidden');
+    };
+
+    function renderAdminEmojisList() {
+      const box = document.getElementById('admin-emojis-list');
+      const countEl = document.getElementById('admin-emojis-count');
+      if (!box) return;
+      if (countEl) countEl.textContent = String(allCustomEmojis.length);
+      if (!allCustomEmojis.length) {
+        box.innerHTML = `<p class="text-center text-zinc-400 py-6">لا توجد إيموجيات بعد</p>`;
+        return;
+      }
+      box.innerHTML = allCustomEmojis.map(em => `
+        <div class="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="${em.url}" class="w-10 h-10 rounded-xl object-contain bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 shrink-0">
+            <div class="min-w-0">
+              <p class="font-extrabold text-[11px] truncate">${escapeHtml(em.name || 'بدون اسم')}</p>
+              <p class="text-[9px] text-zinc-400 truncate" dir="ltr">${escapeHtml(em.id)}</p>
+            </div>
+          </div>
+          <button onclick="adminDeleteCustomEmoji('${em.id}')" class="px-2.5 py-1.5 rounded-xl bg-red-600/15 hover:bg-red-600 hover:text-white text-red-600 text-[10px] font-extrabold shrink-0 transition">حذف</button>
+        </div>
+      `).join('');
+    }
+
+    window.adminUploadCustomEmoji = async (e) => {
+      if (!isSystemAdmin()) {
+        showToast('رفع الإيموجيات لحساب النظام فقط');
+        e.target.value = '';
+        return;
+      }
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!String(file.type || '').startsWith('image/')) {
+        showToast('يرجى اختيار صورة فقط');
+        e.target.value = '';
+        return;
+      }
+      const nameInput = document.getElementById('admin-emoji-name');
+      const name = ((nameInput && nameInput.value) || '').trim().slice(0, 20) || 'إيموجي';
+      showToast('جاري رفع الإيموجي...');
+      try {
+        const up = await uploadMedia(file, null, 'chat');
+        await addDoc(collection(db, 'custom_emojis'), {
+          url: up.url,
+          name,
+          createdAt: Date.now(),
+          createdBy: SYSTEM_ADMIN_USERNAME
+        });
+        if (nameInput) nameInput.value = '';
+        showToast('تم رفع الإيموجي وظهوره للجميع');
+      } catch (err) {
+        console.error(err);
+        showToast('تعذر رفع الإيموجي: ' + (err.message || ''));
+      } finally {
+        e.target.value = '';
+      }
+    };
+
+    window.adminDeleteCustomEmoji = async (emojiId) => {
+      if (!isSystemAdmin() || !emojiId) return;
+      const ok = await showConfirm('حذف هذا الإيموجي من الموقع للجميع؟', {
+        title: 'حذف إيموجي',
+        okText: 'حذف',
+        cancelText: 'إلغاء'
+      });
+      if (!ok) return;
+      try {
+        await deleteDoc(doc(db, 'custom_emojis', emojiId));
+        showToast('تم حذف الإيموجي');
+      } catch (err) {
+        showToast('تعذر الحذف');
+      }
+    };
+
+    function subscribeCustomEmojis() {
+      if (customEmojisUnsubscribe) return;
+      customEmojisUnsubscribe = onSnapshot(collection(db, 'custom_emojis'), (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        allCustomEmojis = list;
+        renderCustomEmojisPicker();
+        if (document.getElementById('admin-emojis-page') && !document.getElementById('admin-emojis-page').classList.contains('hidden')) {
+          renderAdminEmojisList();
+        }
+        // إعادة رسم الرسائل المفتوحة لإظهار إيموجيات جديدة
+        try {
+          if (activeChat && currentChatMessages && currentChatMessages.length) {
+            renderChatMessages(currentChatMessages);
+          }
+        } catch (e) {}
+      }, (err) => {
+        console.warn('custom_emojis subscribe failed', err);
+      });
+      if (typeof appUnsubscribers !== 'undefined' && Array.isArray(appUnsubscribers)) {
+        appUnsubscribers.push(() => {
+          if (customEmojisUnsubscribe) {
+            customEmojisUnsubscribe();
+            customEmojisUnsubscribe = null;
+          }
+        });
+      }
+    }
+
     window.toggleStickers = () => {
       const panel = document.getElementById('stickers-panel');
       panel.classList.toggle('hidden');
-      if (!panel.classList.contains('hidden')) renderCustomStickers();
+      if (!panel.classList.contains('hidden')) {
+        renderCustomStickers();
+        renderCustomEmojisPicker();
+      }
     };
 
     window.saveIncomingSticker = (url) => {
