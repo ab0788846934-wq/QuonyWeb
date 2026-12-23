@@ -5042,12 +5042,15 @@
           }
         });
         let sorted = sortMessagesByTime(msgs);
-        // غرف الدردشة العامة: الإبقاء على آخر 60 رسالة فقط وحذف الأقدم لتوفير المساحة
+        // غرف الدردشة العامة: الإبقاء على أحدث 60 رسالة (زمنياً) وحذف الأقدم
         if (type === 'room' && sorted.length > 60) {
-          const excess = sorted.slice(0, sorted.length - 60);
-          sorted = sorted.slice(-60);
-          excess.forEach(m => {
-            if (!m.id) return;
+          // sorted = من الأقدم إلى الأحدث → نأخذ من النهاية (الأحدث)
+          const byNewest = sorted.slice().sort((a, b) => getMessageTimestamp(b) - getMessageTimestamp(a));
+          const keepNewest = byNewest.slice(0, 60); // أحدث 60
+          const keepIds = new Set(keepNewest.map(m => m.id));
+          const toDelete = sorted.filter(m => m.id && !keepIds.has(m.id));
+          sorted = sortMessagesByTime(keepNewest); // عرض تصاعدي (الجديد في الأسفل)
+          toDelete.forEach(m => {
             deleteDoc(doc(db, 'chats', id, 'messages', m.id)).catch(() => {});
           });
         }
