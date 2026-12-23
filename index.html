@@ -192,6 +192,56 @@
       text-align: left;
       direction: ltr;
     }
+    .music-msg-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 180px;
+      max-width: 250px;
+      padding: 8px 10px;
+      border-radius: 16px;
+    }
+    .music-cover {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 2px solid rgba(100, 220, 164, 0.55);
+      background: #1a1a1a;
+    }
+    .music-cover.spinning {
+      animation: musicSpin 3s linear infinite;
+    }
+    @keyframes musicSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .story-note-bubble {
+      position: absolute;
+      bottom: -2px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 72px;
+      background: #fff;
+      color: #18181b;
+      border: 1px solid #e4e4e7;
+      border-radius: 10px;
+      padding: 2px 6px;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      z-index: 2;
+    }
+    .dark .story-note-bubble {
+      background: #27272a;
+      color: #fafafa;
+      border-color: #3f3f46;
+    }
     .cut-hashtag:active { opacity: 0.75; }
     /* استجابة أسرع للأزرار */
     button, .nav-btn, label[for], [onclick] {
@@ -728,6 +778,24 @@
         </div>
         <div id="custom-stickers-grid" class="grid grid-cols-5 gap-2"></div>
 
+        <div class="pt-1 border-t border-zinc-100 dark:border-zinc-800 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 flex items-center gap-1">
+              <i class="fas fa-music text-[10px]"></i> موسيقى
+            </p>
+            <button type="button" onclick="refreshChatMusicList()" class="text-[9px] font-bold text-zinc-400 hover:text-brand-700">تحديث</button>
+          </div>
+          <div id="chat-music-list" class="space-y-1 max-h-36 overflow-y-auto no-scrollbar">
+            <p class="text-[10px] text-zinc-400 text-center py-2">جاري تحميل الأغاني...</p>
+          </div>
+          <div id="admin-song-upload-box" class="hidden space-y-1.5 pt-1 border-t border-zinc-100 dark:border-zinc-800">
+            <p class="text-[10px] font-extrabold text-zinc-600 dark:text-zinc-300">رفع أغنية للجميع (حساب النظام)</p>
+            <input type="text" id="admin-song-title" placeholder="اسم الأغنية" class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[11px] focus:outline-none">
+            <input type="file" id="admin-song-file" accept="video/*,audio/*" class="w-full text-[10px]">
+            <button type="button" onclick="adminUploadSong()" class="w-full py-1.5 rounded-xl bg-brand-800 text-white text-[10px] font-extrabold">رفع الأغنية</button>
+          </div>
+        </div>
+
         <p class="text-[10px] font-bold text-zinc-400 pt-1 border-t border-zinc-100 dark:border-zinc-800">ملصقات سريعة</p>
         <div class="grid grid-cols-6 gap-2 text-2xl text-center">
           <button onclick="sendSticker('😂')" class="hover:scale-125 transition">😂</button>
@@ -1253,6 +1321,40 @@
       </div>
     </div>
 
+    <!-- إضافة ملاحظة قصة -->
+    <div id="story-note-modal" class="hidden fixed inset-0 bg-black/60 z-[70] flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
+          <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">ملاحظة على قصتك</h3>
+          <button onclick="closeModal('story-note-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
+        </div>
+        <p class="text-[10px] text-zinc-500">تظهر كفقاعة عند صورتك لمدة 24 ساعة. يمكن إرفاق موسيقى اختيارياً.</p>
+        <textarea id="story-note-text" rows="3" maxlength="200" placeholder="اكتب ملاحظتك..." class="w-full p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs focus:outline-none"></textarea>
+        <div>
+          <p class="text-[11px] font-bold text-zinc-600 dark:text-zinc-300 mb-1">موسيقى (اختياري)</p>
+          <div id="story-note-music-list" class="space-y-1 max-h-28 overflow-y-auto no-scrollbar text-xs"></div>
+          <p id="story-note-music-selected" class="text-[10px] text-brand-800 dark:text-emerald-400 mt-1">بدون موسيقى</p>
+        </div>
+        <button type="button" onclick="submitStoryNote()" class="w-full py-2.5 rounded-2xl bg-brand-800 text-white text-xs font-extrabold">نشر الملاحظة</button>
+      </div>
+    </div>
+
+    <!-- عرض الملاحظة كاملة -->
+    <div id="story-note-view-modal" class="hidden fixed inset-0 bg-black/60 z-[71] flex items-center justify-center p-3">
+      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center gap-2">
+          <img id="story-note-view-avatar" src="" class="w-10 h-10 rounded-full object-cover border-2 border-brand-700">
+          <div>
+            <p id="story-note-view-name" class="text-xs font-extrabold"></p>
+            <p class="text-[10px] text-zinc-400">ملاحظة • 24 ساعة</p>
+          </div>
+        </div>
+        <p id="story-note-view-text" class="text-sm leading-relaxed text-zinc-800 dark:text-zinc-100"></p>
+        <div id="story-note-view-music" class="hidden"></div>
+        <button type="button" onclick="closeModal('story-note-view-modal')" class="w-full py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-extrabold">إغلاق</button>
+      </div>
+    </div>
+
     <!-- قبول/رفض طلب تعاون -->
     <div id="collab-request-modal" class="hidden fixed inset-0 bg-black/60 z-[72] flex items-center justify-center p-3">
       <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl">
@@ -1765,6 +1867,10 @@
     let pendingRecoveryUser = null;
     let cutsFeedOrderIds = [];
     let allStories = [];
+    let allSystemSongs = [];
+    let allStoryNotes = [];
+    let selectedStoryNoteMusic = null;
+    let activeMusicAudio = null;
     let allCustomEmojis = [];
     let customEmojisUnsubscribe = null;
     let allGroups = [];
@@ -4459,7 +4565,28 @@
         }
       }));
 
-      appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
+      
+      appUnsubscribers.push(onSnapshot(collection(db, "songs"), (snap) => {
+        allSystemSongs = [];
+        snap.forEach(d => allSystemSongs.push({ id: d.id, ...d.data() }));
+        allSystemSongs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        try { refreshChatMusicList(); } catch (e) {}
+      }));
+
+      appUnsubscribers.push(onSnapshot(collection(db, "storyNotes"), (snap) => {
+        const now = Date.now();
+        const list = [];
+        snap.forEach(d => {
+          const data = { id: d.id, ...d.data() };
+          if (now - (data.createdAt || 0) < 24 * 60 * 60 * 1000 && !isBlockedUser(data.authorUsername)) {
+            list.push(data);
+          }
+        });
+        allStoryNotes = list;
+        try { renderStoriesBar(); } catch (e) {}
+      }));
+
+appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         const list = [];
         snap.forEach(d => {
           const g = { id: d.id, ...d.data() };
@@ -5336,6 +5463,19 @@
             <span class="vb-time">صوت</span>
             <audio src="${m.mediaUrl}" preload="metadata" class="hidden voice-audio-el" onloadedmetadata="updateVoiceBubbleDuration(this)"></audio>
           </div>`;
+        } else if (m.msgType === 'music') {
+          const cover = m.coverUrl || m.senderAvatar || '';
+          const title = escapeHtml(m.text || m.musicName || 'أغنية');
+          const tone = isMe ? 'bg-white/15 text-white' : 'bg-brand-800/10 text-zinc-900 dark:text-zinc-100';
+          mediaHtml = `<div class="music-msg-card ${tone} my-0.5" data-music-url="${m.mediaUrl || ''}">
+            ${cover ? `<img src="${cover}" class="music-cover" alt="">` : `<div class="music-cover flex items-center justify-center text-sm"><i class="fas fa-music"></i></div>`}
+            <div class="min-w-0 flex-1">
+              <p class="text-[11px] font-extrabold truncate">${title}</p>
+              <p class="text-[9px] opacity-70">موسيقى</p>
+            </div>
+            <button type="button" onclick="event.stopPropagation(); toggleMusicMessage(this)" class="w-8 h-8 rounded-full ${isMe ? 'bg-white/25 text-white' : 'bg-brand-800 text-white'} flex items-center justify-center shrink-0"><i class="fas fa-play text-[10px]"></i></button>
+            <video src="${m.mediaUrl || ''}" preload="metadata" playsinline class="hidden music-audio-el"></video>
+          </div>`;
         }
 
         const sharedCutCardHtml = m.sharedCutId
@@ -5545,7 +5685,7 @@
       }
 
       if (activeChat.type === 'dm' && activeChat.peerUsername) {
-        const previewText = payload.text || (payload.msgType === 'image' ? 'صورة' : payload.msgType === 'video' ? 'فيديو' : payload.msgType === 'audio' ? 'رسالة صوتية' : 'ملصق');
+        const previewText = payload.text || (payload.msgType === 'image' ? 'صورة' : payload.msgType === 'video' ? 'فيديو' : payload.msgType === 'audio' ? 'رسالة صوتية' : payload.msgType === 'music' ? ('🎵 ' + (payload.text || 'موسيقى')) : 'ملصق');
         const recipientThreadRef = doc(db, "users", activeChat.peerUsername, "dm_threads", currentUser.username);
         const existingSnap = await getDoc(recipientThreadRef);
         const prevUnread = existingSnap.exists() ? (existingSnap.data().unreadCount || 0) : 0;
@@ -5880,12 +6020,230 @@
       }
     }
 
+
+    function collectSongsCatalog() {
+      const map = new Map();
+      (allCuts || []).forEach(c => {
+        const name = (c.musicName || '').trim();
+        if (!name || !c.mediaUrl) return;
+        const key = name.toLowerCase() + '|' + c.mediaUrl;
+        if (map.has(key)) return;
+        map.set(key, {
+          id: 'cut_' + (c.id || key),
+          title: name,
+          mediaUrl: c.mediaUrl,
+          coverUrl: c.senderAvatar || '',
+          source: 'cut'
+        });
+      });
+      (allSystemSongs || []).forEach(s => {
+        if (!s.mediaUrl) return;
+        const key = String(s.title || '').toLowerCase() + '|' + s.mediaUrl;
+        map.set(key, {
+          id: s.id,
+          title: s.title || 'أغنية',
+          mediaUrl: s.mediaUrl,
+          coverUrl: s.coverUrl || '',
+          mediaType: s.mediaType || 'video',
+          source: 'system'
+        });
+      });
+      return [...map.values()];
+    }
+
+    window.refreshChatMusicList = function refreshChatMusicList() {
+      const box = document.getElementById('chat-music-list');
+      if (!box) return;
+      const songs = collectSongsCatalog();
+      window._chatSongsCache = songs;
+      if (!songs.length) {
+        box.innerHTML = '<p class="text-[10px] text-zinc-400 text-center py-2">لا توجد أغاني بعد — انشر Cut مع اسم موسيقى أو ارفع من حساب النظام</p>';
+        return;
+      }
+      box.innerHTML = songs.map((s, i) => (
+        '<button type="button" onclick="sendMusicMessageByIndex(' + i + ')" class="w-full flex items-center gap-2 p-1.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 text-right">' +
+        '<div class="w-8 h-8 rounded-full bg-brand-800/15 text-brand-800 dark:text-emerald-400 flex items-center justify-center shrink-0"><i class="fas fa-music text-[10px]"></i></div>' +
+        '<div class="min-w-0 flex-1"><p class="text-[11px] font-extrabold truncate">' + escapeHtml(s.title) + '</p>' +
+        '<p class="text-[9px] text-zinc-400">' + (s.source === 'system' ? 'مكتبة النظام' : 'من Cuts') + '</p></div></button>'
+      )).join('');
+    };
+
+    window.sendMusicMessageByIndex = async function sendMusicMessageByIndex(i) {
+      const song = (window._chatSongsCache || [])[i];
+      if (!song || !song.mediaUrl) return;
+      await pushMessageToChat({
+        msgType: 'music',
+        text: song.title || 'أغنية',
+        musicName: song.title || 'أغنية',
+        mediaUrl: song.mediaUrl,
+        coverUrl: song.coverUrl || '',
+        mediaType: song.mediaType || 'video'
+      });
+      const panel = document.getElementById('stickers-panel');
+      if (panel) panel.classList.add('hidden');
+    };
+
+    window.toggleMusicMessage = function toggleMusicMessage(btn) {
+      const card = btn.closest('.music-msg-card');
+      if (!card) return;
+      const audio = card.querySelector('audio, video');
+      const cover = card.querySelector('.music-cover');
+      if (!audio) return;
+      document.querySelectorAll('.music-msg-card').forEach(c => {
+        if (c === card) return;
+        const a = c.querySelector('audio, video');
+        if (a) { a.pause(); a.currentTime = 0; }
+        const cv = c.querySelector('.music-cover');
+        if (cv) cv.classList.remove('spinning');
+        const ib = c.querySelector('button i');
+        if (ib) ib.className = 'fas fa-play text-[10px]';
+      });
+      if (audio.paused) {
+        audio.play().catch(function(){ showToast('تعذر تشغيل المقطع'); });
+        if (cover) cover.classList.add('spinning');
+        btn.querySelector('i').className = 'fas fa-pause text-[10px]';
+        audio.onended = function() {
+          if (cover) cover.classList.remove('spinning');
+          btn.querySelector('i').className = 'fas fa-play text-[10px]';
+        };
+      } else {
+        audio.pause();
+        if (cover) cover.classList.remove('spinning');
+        btn.querySelector('i').className = 'fas fa-play text-[10px]';
+      }
+    };
+
+    window.adminUploadSong = async function adminUploadSong() {
+      if (!isSystemAdmin()) {
+        showToast('متاح لحساب النظام فقط');
+        return;
+      }
+      const title = (document.getElementById('admin-song-title') && document.getElementById('admin-song-title').value || '').trim();
+      const fileInput = document.getElementById('admin-song-file');
+      const file = fileInput && fileInput.files && fileInput.files[0];
+      if (!title || !file) {
+        showToast('أدخل اسم الأغنية واختر ملفاً');
+        return;
+      }
+      try {
+        showToast('جاري رفع الأغنية...');
+        const res = await uploadMedia(file, null, 'song');
+        const mediaUrl = typeof res === 'string' ? res : (res && res.url);
+        if (!mediaUrl) throw new Error('no url');
+        await addDoc(collection(db, 'songs'), {
+          title: title,
+          mediaUrl: mediaUrl,
+          coverUrl: '',
+          mediaType: (file.type || '').startsWith('video') ? 'video' : 'audio',
+          uploadedBy: SYSTEM_ADMIN_USERNAME,
+          createdAt: Date.now()
+        });
+        if (fileInput) fileInput.value = '';
+        const titleEl = document.getElementById('admin-song-title');
+        if (titleEl) titleEl.value = '';
+        showToast('تم رفع الأغنية للجميع');
+        refreshChatMusicList();
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر رفع الأغنية');
+      }
+    };
+
+    window.openStoryNoteModal = function openStoryNoteModal() {
+      if (!currentUser) return;
+      selectedStoryNoteMusic = null;
+      const ta = document.getElementById('story-note-text');
+      if (ta) ta.value = '';
+      const sel = document.getElementById('story-note-music-selected');
+      if (sel) sel.textContent = 'بدون موسيقى';
+      const list = document.getElementById('story-note-music-list');
+      const songs = collectSongsCatalog();
+      window._noteSongsCache = songs;
+      if (!list) return;
+      if (!songs.length) {
+        list.innerHTML = '<p class="text-[10px] text-zinc-400">لا توجد أغاني متاحة</p>';
+      } else {
+        list.innerHTML = songs.map(function(s, i) {
+          return '<button type="button" onclick="selectStoryNoteMusicIdx(' + i + ')" class="w-full text-right px-2 py-1.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 text-[11px] font-bold truncate">' + escapeHtml(s.title) + '</button>';
+        }).join('') + '<button type="button" onclick="selectStoryNoteMusicIdx(-1)" class="w-full text-right px-2 py-1.5 rounded-xl text-[10px] text-zinc-400">بدون موسيقى</button>';
+      }
+      openModal('story-note-modal');
+    };
+
+    window.selectStoryNoteMusicIdx = function selectStoryNoteMusicIdx(i) {
+      if (i < 0) {
+        selectedStoryNoteMusic = null;
+        document.getElementById('story-note-music-selected').textContent = 'بدون موسيقى';
+        return;
+      }
+      selectedStoryNoteMusic = (window._noteSongsCache || [])[i] || null;
+      document.getElementById('story-note-music-selected').textContent = selectedStoryNoteMusic
+        ? ('🎵 ' + (selectedStoryNoteMusic.title || 'أغنية'))
+        : 'بدون موسيقى';
+    };
+
+    window.submitStoryNote = async function submitStoryNote() {
+      if (!currentUser) return;
+      const ta = document.getElementById('story-note-text');
+      const textVal = (ta && ta.value || '').trim();
+      if (!textVal) {
+        showToast('اكتب نص الملاحظة');
+        return;
+      }
+      try {
+        const existing = (allStoryNotes || []).filter(function(n) { return n.authorUsername === currentUser.username; });
+        for (let k = 0; k < existing.length; k++) {
+          try { await deleteDoc(doc(db, 'storyNotes', existing[k].id)); } catch (e) {}
+        }
+        await addDoc(collection(db, 'storyNotes'), {
+          authorUsername: currentUser.username,
+          authorName: currentUser.displayName,
+          authorAvatar: currentUser.avatar,
+          text: textVal.slice(0, 200),
+          musicName: (selectedStoryNoteMusic && selectedStoryNoteMusic.title) || '',
+          mediaUrl: (selectedStoryNoteMusic && selectedStoryNoteMusic.mediaUrl) || '',
+          coverUrl: (selectedStoryNoteMusic && selectedStoryNoteMusic.coverUrl) || '',
+          createdAt: Date.now()
+        });
+        closeModal('story-note-modal');
+        showToast('تم نشر الملاحظة لمدة 24 ساعة');
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر نشر الملاحظة');
+      }
+    };
+
+    window.openStoryNoteView = function openStoryNoteView(noteId) {
+      const n = (allStoryNotes || []).find(function(x) { return x.id === noteId; });
+      if (!n) return;
+      const sp = resolveUserProfile(n.authorUsername, n);
+      document.getElementById('story-note-view-avatar').src = sp.avatar;
+      document.getElementById('story-note-view-name').textContent = sp.displayName;
+      document.getElementById('story-note-view-text').textContent = n.text || '';
+      const musicBox = document.getElementById('story-note-view-music');
+      if (n.mediaUrl) {
+        musicBox.classList.remove('hidden');
+        musicBox.innerHTML = '<div class="music-msg-card bg-zinc-100 dark:bg-zinc-800" data-music-url="' + n.mediaUrl + '">' +
+          (n.coverUrl ? '<img src="' + n.coverUrl + '" class="music-cover">' : '<div class="music-cover flex items-center justify-center"><i class="fas fa-music"></i></div>') +
+          '<div class="min-w-0 flex-1"><p class="text-[11px] font-extrabold truncate">' + escapeHtml(n.musicName || 'موسيقى') + '</p></div>' +
+          '<button type="button" onclick="toggleMusicMessage(this)" class="w-8 h-8 rounded-full bg-brand-800 text-white flex items-center justify-center"><i class="fas fa-play text-[10px]"></i></button>' +
+          '<video src="' + n.mediaUrl + '" playsinline class="hidden music-audio-el"></video></div>';
+      } else {
+        musicBox.classList.add('hidden');
+        musicBox.innerHTML = '';
+      }
+      openModal('story-note-view-modal');
+    };
+
     window.toggleStickers = () => {
       const panel = document.getElementById('stickers-panel');
       panel.classList.toggle('hidden');
       if (!panel.classList.contains('hidden')) {
         renderCustomStickers();
         renderCustomEmojisPicker();
+        refreshChatMusicList();
+        const adminBox = document.getElementById('admin-song-upload-box');
+        if (adminBox) adminBox.classList.toggle('hidden', !isSystemAdmin());
       }
     };
 
@@ -7439,28 +7797,54 @@
     // ==================== الأصدقاء والقصص والجروبات الخاصة ====================
     function renderStoriesBar() {
       const bar = document.getElementById('stories-bar');
+      if (!bar) return;
+      const myNote = (allStoryNotes || []).find(n => n.authorUsername === currentUser?.username);
       const addBtn = `
-        <button onclick="openCreateModal('story')" class="flex flex-col items-center shrink-0 space-y-1">
-          <div class="w-12 h-12 rounded-full bg-brand-900 text-emerald-300 border-2 border-dashed border-emerald-500 flex items-center justify-center text-sm">
+        <div class="flex flex-col items-center shrink-0 space-y-1">
+          <button onclick="openCreateModal('story')" class="w-12 h-12 rounded-full bg-brand-900 text-emerald-300 border-2 border-dashed border-emerald-500 flex items-center justify-center text-sm relative">
             <i class="fas fa-plus"></i>
-          </div>
+            ${myNote ? `<span class="story-note-bubble" onclick="event.stopPropagation(); openStoryNoteView('${myNote.id}')">${escapeHtml((myNote.text || '').slice(0, 18))}${(myNote.text || '').length > 18 ? '…' : ''}</span>` : ''}
+          </button>
           <span class="text-[10px] font-bold">قصتك</span>
-        </button>
+          <button type="button" onclick="openStoryNoteModal()" class="text-[9px] font-extrabold text-brand-800 dark:text-emerald-400">+ ملاحظة</button>
+        </div>
       `;
+
+      // ملاحظات الآخرين بدون قصة
+      const storyAuthors = new Set((allStories || []).map(s => s.authorUsername));
+      const noteOnly = (allStoryNotes || []).filter(n => n.authorUsername !== currentUser?.username && !storyAuthors.has(n.authorUsername));
 
       const items = allStories.map(s => {
         const sp = resolveUserProfile(s.authorUsername, s);
+        const note = (allStoryNotes || []).find(n => n.authorUsername === s.authorUsername);
+        const noteHtml = note
+          ? `<span class="story-note-bubble" onclick="event.stopPropagation(); openStoryNoteView('${note.id}')">${escapeHtml((note.text || '').slice(0, 18))}${(note.text || '').length > 18 ? '…' : ''}</span>`
+          : '';
         return `
-        <button onclick="viewStory('${s.id}')" class="flex flex-col items-center shrink-0 space-y-1">
-          <div class="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-brand-800 to-emerald-400">
+        <button onclick="viewStory('${s.id}')" class="flex flex-col items-center shrink-0 space-y-1 relative">
+          <div class="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-brand-800 to-emerald-400 relative">
             <img src="${sp.avatar}" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900">
+            ${noteHtml}
           </div>
           <span class="text-[10px] font-bold max-w-[54px] truncate">${escapeHtml(sp.displayName)}</span>
         </button>
       `;
       }).join('');
 
-      bar.innerHTML = addBtn + items;
+      const noteOnlyItems = noteOnly.map(n => {
+        const sp = resolveUserProfile(n.authorUsername, n);
+        return `
+        <button onclick="openStoryNoteView('${n.id}')" class="flex flex-col items-center shrink-0 space-y-1 relative">
+          <div class="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-zinc-400 to-brand-700 relative">
+            <img src="${sp.avatar}" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900">
+            <span class="story-note-bubble">${escapeHtml((n.text || '').slice(0, 18))}${(n.text || '').length > 18 ? '…' : ''}</span>
+          </div>
+          <span class="text-[10px] font-bold max-w-[54px] truncate">${escapeHtml(sp.displayName)}</span>
+        </button>
+      `;
+      }).join('');
+
+      bar.innerHTML = addBtn + items + noteOnlyItems;
     }
 
     function renderStoryViewerDetails(story) {
