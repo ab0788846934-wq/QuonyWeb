@@ -208,7 +208,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold text-zinc-600 mb-1">كلمة المرور</label>
-            <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20">
+            <input type="password" id="login-password" required placeholder="كلمة المرور أو كود الاستعادة" class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-zinc-900 placeholder-zinc-400 text-xs focus:outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20">
           </div>
           <button type="submit" class="w-full py-3 rounded-2xl bg-brand-800 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md transition mt-2">دخول إلى Quony</button>
           <button type="button" onclick="openAuthRegister()" class="w-full text-center text-[11px] font-bold text-brand-800 py-1">ليس لديك حساب؟ إنشاء حساب</button>
@@ -263,6 +263,30 @@
 
           <button type="submit" id="reg-submit-btn" class="w-full py-3 rounded-2xl bg-brand-800 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md transition">إنشاء الحساب الآن</button>
           <button type="button" onclick="openAuthLogin()" class="w-full text-center text-[11px] font-bold text-brand-800 py-1">لديك حساب؟ تسجيل الدخول</button>
+        </form>
+      </div>
+
+      <!-- استعادة الحساب / تغيير كلمة المرور عبر كود النظام -->
+      <div id="auth-recovery-panel" class="hidden flex-1 flex flex-col min-h-full">
+        <div class="flex items-center gap-2 pt-1 pb-3">
+          <button type="button" onclick="backToAuthWelcome()" class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-xs"><i class="fas fa-arrow-right"></i></button>
+          <h2 class="text-sm font-extrabold text-zinc-900">استعادة الحساب</h2>
+        </div>
+        <div class="flex flex-col items-center mb-4">
+          <img src="https://i.ibb.co/mCf6cFTf/Picsart-26-12-20-21-37-22-169.png" alt="Quony" class="w-16 h-16 object-contain bg-transparent">
+          <p class="text-[11px] text-zinc-500 mt-2 text-center px-4">تم التحقق بكود الاستعادة. عيّن كلمة مرور جديدة لحسابك ثم ينتهي الكود تلقائياً.</p>
+          <p id="recovery-user-label" class="text-xs font-extrabold text-brand-800 mt-1" dir="ltr"></p>
+        </div>
+        <form id="recovery-form" onsubmit="handleRecoveryPasswordReset(event)" class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold text-zinc-600 mb-1">كلمة المرور الجديدة *</label>
+            <input type="password" id="recovery-new-password" required minlength="6" placeholder="6 أحرف على الأقل" class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-xs focus:outline-none focus:border-brand-700">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-zinc-600 mb-1">تأكيد كلمة المرور *</label>
+            <input type="password" id="recovery-confirm-password" required minlength="6" placeholder="أعد كتابة كلمة المرور" class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-50 border border-zinc-200 text-xs focus:outline-none focus:border-brand-700">
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-brand-800 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md transition">حفظ كلمة المرور والدخول</button>
         </form>
       </div>
 
@@ -412,8 +436,11 @@
 
         <!-- ===== صفحة المقاطع القصيرة Cuts ===== -->
         <section id="view-cuts" class="hidden app-shell-fixed bg-black text-white z-20 flex flex-col">
-          <div class="absolute top-3 inset-x-0 z-30 flex items-center justify-center pointer-events-none">
-            <span class="font-extrabold text-base tracking-wide text-emerald-400 drop-shadow-md">Cuts</span>
+          <div class="absolute top-3 inset-x-0 z-30 flex items-center justify-center pointer-events-auto">
+            <div class="flex items-center gap-5 drop-shadow-md">
+              <button type="button" id="cuts-tab-foryou" onclick="switchCutsFeedMode('forYou')" class="text-sm font-extrabold text-white tracking-wide">لك</button>
+              <button type="button" id="cuts-tab-following" onclick="switchCutsFeedMode('following')" class="text-sm font-bold text-white/50 tracking-wide">أتابع</button>
+            </div>
           </div>
 
           <div id="cuts-feed-container" class="w-full h-full overflow-y-scroll cut-snap-container no-scrollbar"></div>
@@ -1455,6 +1482,17 @@
         </div>
 
         <div class="space-y-1.5 pt-1 border-t border-zinc-200 dark:border-zinc-800">
+          <p class="text-[11px] font-extrabold text-zinc-700 dark:text-zinc-200">كود استعادة الحساب</p>
+          <p class="text-[10px] text-zinc-500">عند إدخال المستخدم لهذا الكود بدل كلمة المرور يُطلب منه تعيين كلمة مرور جديدة ثم ينتهي الكود.</p>
+          <div class="flex items-center gap-2">
+            <input type="text" id="admin-recovery-code-input" maxlength="32" placeholder="مثال: QN-48291" class="flex-1 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs focus:outline-none" dir="ltr">
+            <button type="button" onclick="adminSetRecoveryCode()" class="px-3 py-2 rounded-xl bg-brand-800 text-white text-[11px] font-extrabold shrink-0">تعيين</button>
+          </div>
+          <p id="admin-recovery-status" class="text-[10px] text-zinc-500"></p>
+          <button type="button" onclick="adminClearRecoveryCode()" class="text-[10px] text-red-600 hover:underline font-bold">إزالة كود الاستعادة</button>
+        </div>
+
+        <div class="space-y-1.5 pt-1 border-t border-zinc-200 dark:border-zinc-800">
           <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400">رسالة نظام مخصصة</p>
           <button onclick="openAdminComposeSystemMessage()" class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-700 text-white text-[11px] font-extrabold">
             <i class="fas fa-envelope ml-1"></i> إرسال رسالة تظهر عند دخول الموقع
@@ -1598,6 +1636,8 @@
     let allUsers = [];
     let allPosts = [];
     let allCuts = [];
+    let cutsFeedMode = 'forYou'; // forYou | following
+    let pendingRecoveryUser = null;
     let cutsFeedOrderIds = [];
     let allStories = [];
     let allCustomEmojis = [];
@@ -2658,6 +2698,56 @@
       return `<span class="text-sky-500 ${sizeClass} inline-flex items-center" title="حساب موثّق"><i class="fas fa-check-circle"></i></span>`;
     }
 
+
+    window.adminSetRecoveryCode = async () => {
+      if (!isSystemAdmin() || !selectedProfileUsername) return;
+      const input = document.getElementById('admin-recovery-code-input');
+      const code = (input && input.value ? input.value.trim() : '');
+      if (!code || code.length < 4) {
+        showToast('أدخل كوداً من 4 أحرف على الأقل');
+        return;
+      }
+      try {
+        await updateDoc(doc(db, 'users', selectedProfileUsername), {
+          recoveryCode: code,
+          recoveryCodeAt: Date.now(),
+          recoveryCodeBy: SYSTEM_ADMIN_USERNAME
+        });
+        const u = allUsers.find(x => x.username === selectedProfileUsername);
+        if (u) {
+          u.recoveryCode = code;
+          u.recoveryCodeAt = Date.now();
+        }
+        const st = document.getElementById('admin-recovery-status');
+        if (st) st.textContent = 'كود نشط: ' + code;
+        showToast('تم تعيين كود الاستعادة');
+      } catch (e) {
+        showToast('تعذر حفظ الكود');
+      }
+    };
+
+    window.adminClearRecoveryCode = async () => {
+      if (!isSystemAdmin() || !selectedProfileUsername) return;
+      try {
+        await updateDoc(doc(db, 'users', selectedProfileUsername), {
+          recoveryCode: '',
+          recoveryCodeAt: null
+        });
+        const u = allUsers.find(x => x.username === selectedProfileUsername);
+        if (u) {
+          u.recoveryCode = '';
+          u.recoveryCodeAt = null;
+        }
+        const input = document.getElementById('admin-recovery-code-input');
+        if (input) input.value = '';
+        const st = document.getElementById('admin-recovery-status');
+        if (st) st.textContent = 'لا يوجد كود استعادة حالياً';
+        showToast('تم إزالة كود الاستعادة');
+      } catch (e) {
+        showToast('تعذر إزالة الكود');
+      }
+    };
+
     window.openAdminUserPanel = () => {
       if (!isSystemAdmin() || !selectedProfileUsername) return;
       if (selectedProfileUsername === SYSTEM_ADMIN_USERNAME) {
@@ -2671,6 +2761,14 @@
       }
       document.getElementById('admin-target-uname').textContent = u.username;
       document.getElementById('admin-followers-input').value = getDisplayFollowersCount(u);
+      const recInput = document.getElementById('admin-recovery-code-input');
+      const recStatus = document.getElementById('admin-recovery-status');
+      if (recInput) recInput.value = u.recoveryCode || '';
+      if (recStatus) {
+        recStatus.textContent = u.recoveryCode
+          ? ('كود نشط: ' + u.recoveryCode)
+          : 'لا يوجد كود استعادة حالياً';
+      }
 
       const verifyBtn = document.getElementById('admin-verify-btn');
       if (u.verified) {
@@ -3595,8 +3693,42 @@
       }).join('');
     }
 
+    function getCutsVisibleForMode() {
+      const followingSet = new Set((currentUser && currentUser.following) || []);
+      return (allCuts || []).filter(c => {
+        const author = c.senderUsername || c.authorUsername || '';
+        if (!author || isBlockedUser(author)) return false;
+        if (cutsFeedMode === 'following') {
+          // أتابع: فقط من تتابعهم (بدون مقاطعك أنت إلا إذا كنت تتابع نفسك وهو غير منطقي)
+          return followingSet.has(author);
+        }
+        return true;
+      });
+    }
+
+    window.switchCutsFeedMode = (mode) => {
+      if (mode !== 'forYou' && mode !== 'following') return;
+      if (cutsFeedMode === mode) return;
+      cutsFeedMode = mode;
+      const forYouBtn = document.getElementById('cuts-tab-foryou');
+      const followingBtn = document.getElementById('cuts-tab-following');
+      if (forYouBtn && followingBtn) {
+        if (mode === 'forYou') {
+          forYouBtn.className = 'text-sm font-extrabold text-white tracking-wide';
+          followingBtn.className = 'text-sm font-bold text-white/50 tracking-wide';
+        } else {
+          forYouBtn.className = 'text-sm font-bold text-white/50 tracking-wide';
+          followingBtn.className = 'text-sm font-extrabold text-white tracking-wide';
+        }
+      }
+      cutsFeedOrderIds = [];
+      renderedCutsSignature = '';
+      pauseAllCutVideos();
+      syncCutsOverlayAndFeed(true);
+    };
+
     function computeFreshOrderedCuts() {
-      const visibleCuts = allCuts.filter(c => !isBlockedUser(c.senderUsername || c.authorUsername || ''));
+      const visibleCuts = getCutsVisibleForMode();
       const watchedSet = new Set(getWatchedCuts());
       // الأحدث أولاً داخل كل مجموعة
       const byNew = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
@@ -3629,7 +3761,7 @@
     }
 
     function getOrderedCutsForFeed(recomputeOrder = false) {
-      const visibleCuts = allCuts.filter(c => !isBlockedUser(c.senderUsername || c.authorUsername || ''));
+      const visibleCuts = getCutsVisibleForMode();
       const cutMap = new Map(visibleCuts.map(c => [c.id, { ...c }]));
 
       // لا نكرّر الفيديوهات: إعادة النشر تظهر كشارة فوق اسم صاحب المقطع الأصلي فقط
@@ -3664,7 +3796,7 @@
     };
 
     function showAuthPanel(panelId) {
-      ['auth-welcome', 'auth-login-panel', 'auth-register-panel', 'auth-privacy-panel'].forEach(id => {
+      ['auth-welcome', 'auth-login-panel', 'auth-register-panel', 'auth-privacy-panel', 'auth-recovery-panel'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });
@@ -3813,10 +3945,14 @@
       try {
         const snap = await getDocsWithRetry(collection(db, "users"), 'login', 3, 10000);
         let found = null;
+        let recoveryMatch = null;
         snap.forEach(d => {
           const u = d.data();
-          if ((u.username === iden || u.email === iden) && u.password === pass) {
+          if (!(u.username === iden || (u.email && u.email.toLowerCase() === iden))) return;
+          if (u.password === pass) {
             found = u;
+          } else if (u.recoveryCode && String(u.recoveryCode) === String(pass)) {
+            recoveryMatch = u;
           }
         });
 
@@ -3824,11 +3960,53 @@
           saveAccountLocally(found);
           loginSuccess(found);
           showToast(`أهلاً بعودتك ${found.displayName}`);
+        } else if (recoveryMatch) {
+          // دخول بكود الاستعادة → شاشة تغيير كلمة المرور
+          pendingRecoveryUser = recoveryMatch;
+          document.getElementById('recovery-user-label').textContent = '@' + (recoveryMatch.username || '');
+          document.getElementById('recovery-new-password').value = '';
+          document.getElementById('recovery-confirm-password').value = '';
+          showAuthPanel('auth-recovery-panel');
+          showToast('أدخل كلمة مرور جديدة لاستعادة حسابك');
         } else {
           showToast("بيانات الدخول غير صحيحة");
         }
       } catch (err) {
         showToast("تعذر الاتصال بقاعدة البيانات");
+      }
+    };
+
+    window.handleRecoveryPasswordReset = async (e) => {
+      e.preventDefault();
+      if (!pendingRecoveryUser || !pendingRecoveryUser.username) {
+        showToast('انتهت جلسة الاستعادة، حاول مرة أخرى');
+        backToAuthWelcome();
+        return;
+      }
+      const p1 = document.getElementById('recovery-new-password').value;
+      const p2 = document.getElementById('recovery-confirm-password').value;
+      if (!p1 || p1.length < 6) {
+        showToast('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+        return;
+      }
+      if (p1 !== p2) {
+        showToast('كلمتا المرور غير متطابقتين');
+        return;
+      }
+      try {
+        await updateDoc(doc(db, 'users', pendingRecoveryUser.username), {
+          password: p1,
+          recoveryCode: '',
+          recoveryCodeAt: null
+        });
+        const updated = { ...pendingRecoveryUser, password: p1, recoveryCode: '' };
+        pendingRecoveryUser = null;
+        saveAccountLocally(updated);
+        loginSuccess(updated);
+        showToast('تم تحديث كلمة المرور ودخولك بنجاح');
+      } catch (err) {
+        console.error(err);
+        showToast('تعذر حفظ كلمة المرور الجديدة');
       }
     };
 
@@ -6172,7 +6350,14 @@
 
       if (!orderedCuts.length) {
         renderedCutsSignature = '';
-        container.innerHTML = `
+        const followingEmpty = cutsFeedMode === 'following';
+        container.innerHTML = followingEmpty ? `
+          <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-3">
+            <i class="fas fa-user-friends text-4xl text-emerald-400"></i>
+            <p class="text-sm font-bold">لا توجد مقاطع من المتابَعين</p>
+            <p class="text-xs text-zinc-400">تابع حسابات تنشر Cuts لتظهر هنا في تبويب أتابع</p>
+          </div>
+        ` : `
           <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-3">
             <i class="fas fa-film text-4xl text-emerald-400"></i>
             <p class="text-sm font-bold">لا توجد مقاطع Cuts منشورة بعد</p>
