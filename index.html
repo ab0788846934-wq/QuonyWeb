@@ -2752,6 +2752,25 @@
       el.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(String(seed).replace(/^@/, ''))}`;
     }, true);
 
+
+    async function pruneRoomMessagesTo60(chatId) {
+      if (!chatId) return;
+      try {
+        const snap = await getDocs(collection(db, 'chats', chatId, 'messages'));
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        if (list.length <= 60) return;
+        // الأقدم أولاً حسب الوقت (مع clientCreatedAt للرسائل الجديدة)
+        list.sort((a, b) => getMessageTimestamp(a) - getMessageTimestamp(b));
+        const excess = list.slice(0, list.length - 60);
+        await Promise.allSettled(
+          excess.map(m => deleteDoc(doc(db, 'chats', chatId, 'messages', m.id)))
+        );
+      } catch (e) {
+        console.warn('pruneRoomMessagesTo60', e);
+      }
+    }
+
     function sortMessagesByTime(msgs) {
       return msgs.slice().sort((a, b) => {
         const ta = getMessageTimestamp(a);
@@ -5042,17 +5061,9 @@
           }
         });
         let sorted = sortMessagesByTime(msgs);
-        // غرف الدردشة العامة: الإبقاء على أحدث 60 رسالة (زمنياً) وحذف الأقدم
+        // غرف عامة: اعرض أحدث 60 فقط (الحذف يتم بعد الإرسال وليس هنا حتى لا تُحذف الرسالة الجديدة بالغلط)
         if (type === 'room' && sorted.length > 60) {
-          // sorted = من الأقدم إلى الأحدث → نأخذ من النهاية (الأحدث)
-          const byNewest = sorted.slice().sort((a, b) => getMessageTimestamp(b) - getMessageTimestamp(a));
-          const keepNewest = byNewest.slice(0, 60); // أحدث 60
-          const keepIds = new Set(keepNewest.map(m => m.id));
-          const toDelete = sorted.filter(m => m.id && !keepIds.has(m.id));
-          sorted = sortMessagesByTime(keepNewest); // عرض تصاعدي (الجديد في الأسفل)
-          toDelete.forEach(m => {
-            deleteDoc(doc(db, 'chats', id, 'messages', m.id)).catch(() => {});
-          });
+          sorted = sorted.slice(-60);
         }
         currentChatMessages = sorted;
         chatMessagesCache.set(chatCacheKey, [...sorted]);
@@ -5486,6 +5497,11 @@
         docData.replyTo = replyingToMessage;
       }
       await addDoc(collection(db, "chats", activeChat.id, "messages"), docData);
+
+      // غرف عامة: بعد كل رسالة جديدة احذف الأقدم حتى تبقى 60 فقط
+      if (activeChat.type === 'room') {
+        pruneRoomMessagesTo60(activeChat.id).catch(() => {});
+      }
 
       if (payload.text) {
         const isPrivate = activeChat.type === 'dm' || activeChat.type === 'group';
