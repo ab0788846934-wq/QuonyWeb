@@ -2760,11 +2760,17 @@
         const list = [];
         snap.forEach(d => list.push({ id: d.id, ...d.data() }));
         if (list.length <= 60) return;
-        // الأقدم أولاً حسب الوقت (مع clientCreatedAt للرسائل الجديدة)
         list.sort((a, b) => getMessageTimestamp(a) - getMessageTimestamp(b));
+        // احذف الأقدم فقط — لا تلمس أحدث 60
         const excess = list.slice(0, list.length - 60);
+        const cutoff = Date.now() - 15000; // لا تحذف رسائل أحدث من 15 ثانية
+        const safeDelete = excess.filter(m => {
+          const ts = getMessageTimestamp(m);
+          return m.id && ts > 0 && ts < cutoff;
+        });
+        if (!safeDelete.length) return;
         await Promise.allSettled(
-          excess.map(m => deleteDoc(doc(db, 'chats', chatId, 'messages', m.id)))
+          safeDelete.map(m => deleteDoc(doc(db, 'chats', chatId, 'messages', m.id)))
         );
       } catch (e) {
         console.warn('pruneRoomMessagesTo60', e);
@@ -5054,8 +5060,8 @@
         const msgs = [];
         snap.forEach(d => {
           const data = d.data();
-          const ts = getMessageTimestamp({ createdAt: data.createdAt });
-          // الرسائل بدون وقت (قيد الكتابة على السيرفر) نعرضها أيضاً
+          // تمرير كل الحقول حتى يُحسب الوقت من clientCreatedAt إن لزم
+          const ts = getMessageTimestamp({ id: d.id, ...data });
           if (!isBlockedUser(data.senderUsername) && (ts === 0 || ts > deletedAfter)) {
             msgs.push({ id: d.id, ...data });
           }
@@ -5484,35 +5490,58 @@
       }
       setTypingState(false);
       const now = Date.now();
+      const chatIdAtSend = activeChat.id;
+      const chatTypeAtSend = activeChat.type;
+      // وقت رقمي فوري حتى تظهر الرسالة للجميع بنفس الترتيب بدون انتظار serverTimestamp
       const docData = {
         ...payload,
         senderUsername: currentUser.username,
         senderName: currentUser.displayName,
         senderAvatar: currentUser.avatar,
         reactions: payload.reactions || {},
-        createdAt: serverTimestamp(),
+        createdAt: now,
         clientCreatedAt: now
       };
       if (replyingToMessage) {
         docData.replyTo = replyingToMessage;
       }
-      await addDoc(collection(db, "chats", activeChat.id, "messages"), docData);
 
-      // غرف عامة: بعد كل رسالة جديدة احذف الأقدم حتى تبقى 60 فقط
-      if (activeChat.type === 'room') {
-        pruneRoomMessagesTo60(activeChat.id).catch(() => {});
+      // عرض فوري (optimistic) قبل اكتمال الكتابة على السيرفر
+      const tempId = 'local_' + now + '_' + Math.floor(Math.random() * 1e6);
+      if (activeChat && activeChat.id === chatIdAtSend) {
+        const optimistic = { id: tempId, ...docData };
+        const withoutDup = currentChatMessages.filter(m => m.id !== tempId);
+        currentChatMessages = sortMessagesByTime([...withoutDup, optimistic]);
+        if (chatTypeAtSend === 'room' && currentChatMessages.length > 60) {
+          currentChatMessages = currentChatMessages.slice(-60);
+        }
+        renderChatMessages(currentChatMessages);
       }
+      cancelReply();
+
+      // إرسال غير حاجز قدر الإمكان
+      addDoc(collection(db, "chats", chatIdAtSend, "messages"), docData).then(() => {
+        if (chatTypeAtSend === 'room') {
+          pruneRoomMessagesTo60(chatIdAtSend).catch(() => {});
+        }
+      }).catch((err) => {
+        console.error(err);
+        currentChatMessages = currentChatMessages.filter(m => m.id !== tempId);
+        if (activeChat && activeChat.id === chatIdAtSend) renderChatMessages(currentChatMessages);
+        showToast('تعذر إرسال الرسالة');
+      });
 
       if (payload.text) {
-        const isPrivate = activeChat.type === 'dm' || activeChat.type === 'group';
-        await dispatchMentionsNotifications(payload.text, {
-          kind: activeChat.type,
-          id: activeChat.id,
+        const isPrivate = chatTypeAtSend === 'dm' || chatTypeAtSend === 'group';
+        // لا ننتظر الإشعارات — حتى لا يتباطأ الإرسال
+        dispatchMentionsNotifications(payload.text, {
+          kind: chatTypeAtSend,
+          id: chatIdAtSend,
           title: activeChat.title,
           sub: activeChat.sub,
           avatar: activeChat.avatar,
           isPrivateChat: isPrivate
-        });
+        }).catch(() => {});
       }
 
       if (activeChat.type === 'dm' && activeChat.peerUsername) {
