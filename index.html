@@ -142,6 +142,56 @@
       font-weight: 800;
       text-decoration: none;
     }
+    .voice-bubble {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 160px;
+      max-width: 230px;
+      padding: 8px 10px;
+      border-radius: 18px;
+      user-select: none;
+    }
+    .voice-bubble .vb-play {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+    .voice-bubble .vb-wave {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex: 1;
+      height: 22px;
+    }
+    .voice-bubble .vb-wave span {
+      width: 3px;
+      border-radius: 2px;
+      display: inline-block;
+      background: currentColor;
+      opacity: 0.55;
+    }
+    .voice-bubble.playing .vb-wave span {
+      animation: vbPulse 0.9s ease-in-out infinite;
+    }
+    .voice-bubble .vb-wave span:nth-child(2n) { animation-delay: 0.12s; }
+    .voice-bubble .vb-wave span:nth-child(3n) { animation-delay: 0.24s; }
+    @keyframes vbPulse {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.45; }
+      50% { transform: scaleY(1); opacity: 0.95; }
+    }
+    .voice-bubble .vb-time {
+      font-size: 10px;
+      font-weight: 800;
+      min-width: 28px;
+      text-align: left;
+      direction: ltr;
+    }
     .cut-hashtag:active { opacity: 0.75; }
     /* استجابة أسرع للأزرار */
     button, .nav-btn, label[for], [onclick] {
@@ -561,7 +611,7 @@
           <span class="text-[9px] mt-0.5">Cuts</span>
         </button>
 
-        <button onclick="openCreateModal('post')" class="w-10 h-10 -mt-4 rounded-2xl bg-brand-800 hover:bg-brand-700 text-white shadow-md flex items-center justify-center transition transform active:scale-95">
+        <button onclick="openPublishHub()" class="w-10 h-10 -mt-4 rounded-2xl bg-brand-800 hover:bg-brand-700 text-white shadow-md flex items-center justify-center transition transform active:scale-95">
           <i class="fas fa-plus text-base"></i>
         </button>
 
@@ -1101,34 +1151,84 @@
       </div>
     </div>
 
-    <!-- نافذة إضافة منشور / Cut / قصة -->
-    <div id="create-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-3">
-      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-2.5 shadow-2xl">
-        <div class="flex items-center justify-between">
-          <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">نشر محتوى جديد</h3>
-          <button onclick="closeModal('create-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
-        </div>
 
-        <div class="grid grid-cols-3 gap-1 bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl text-[11px] font-bold">
-          <button id="type-post-btn" onclick="setCreateType('post')" class="py-1.5 rounded-lg bg-brand-800 text-white">منشور عام</button>
-          <button id="type-cut-btn" onclick="setCreateType('cut')" class="py-1.5 rounded-lg text-zinc-600 dark:text-zinc-300">مقطع Cut</button>
-          <button id="type-story-btn" onclick="setCreateType('story')" class="py-1.5 rounded-lg text-zinc-600 dark:text-zinc-300">قصة Story</button>
+    <!-- صفحة اختيار نوع النشر (Cuts أو منشور) -->
+    <div id="publish-hub-page" class="hidden app-shell-fixed bg-stone-50 dark:bg-zinc-950 z-40 flex flex-col">
+      <div class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-3.5 py-2.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button onclick="closePublishHub()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs">
+            <i class="fas fa-arrow-right"></i>
+          </button>
+          <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">ماذا تريد أن تنشر؟</h3>
         </div>
+      </div>
+      <div class="flex-1 p-4 space-y-3">
+        <button type="button" onclick="startCreateFlow('cut')" class="w-full p-4 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center gap-3 text-right hover:border-brand-700 transition shadow-sm">
+          <div class="w-12 h-12 rounded-2xl bg-brand-800 text-white flex items-center justify-center text-lg shrink-0"><i class="fas fa-play-circle"></i></div>
+          <div class="min-w-0">
+            <p class="text-sm font-extrabold text-zinc-900 dark:text-white">مقطع Cut</p>
+            <p class="text-[11px] text-zinc-500 mt-0.5">فيديو قصير بملء الشاشة يظهر في Cuts</p>
+          </div>
+        </button>
+        <button type="button" onclick="startCreateFlow('post')" class="w-full p-4 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center gap-3 text-right hover:border-brand-700 transition shadow-sm">
+          <div class="w-12 h-12 rounded-2xl bg-zinc-800 text-white flex items-center justify-center text-lg shrink-0"><i class="fas fa-th"></i></div>
+          <div class="min-w-0">
+            <p class="text-sm font-extrabold text-zinc-900 dark:text-white">منشور</p>
+            <p class="text-[11px] text-zinc-500 mt-0.5">صورة أو فيديو أو نص يظهر في المنشورات</p>
+          </div>
+        </button>
+        <p class="text-[10px] text-zinc-400 text-center pt-2">لإضافة قصة استخدم الزر الدائري في صفحة الأصدقاء</p>
+      </div>
+    </div>
 
-        <div class="relative">
-          <textarea id="create-caption" rows="2" oninput="handleMentionInput('create-caption', 'create-mention-box')" placeholder="اكتب وصفاً أو تعليقاً أو @ لمنشن شخص..." class="w-full p-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs focus:outline-none"></textarea>
-          <div id="create-mention-box" class="hidden bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-1.5 mt-1 space-y-1 max-h-32 overflow-y-auto text-xs"></div>
+    <!-- مسار النشر متعدد الخطوات -->
+    <div id="create-flow-page" class="hidden app-shell-fixed bg-stone-50 dark:bg-zinc-950 z-[45] flex flex-col">
+      <div class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-3.5 py-2.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <button onclick="closeCreateFlow()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs">
+            <i class="fas fa-arrow-right"></i>
+          </button>
+          <h3 id="create-flow-title" class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">نشر جديد</h3>
         </div>
+        <span id="create-flow-step-label" class="text-[10px] font-bold text-zinc-500">1 / 2</span>
+      </div>
 
-        <div class="border-2 border-dashed border-zinc-300 dark:border-zinc-700 rounded-2xl p-3 text-center">
+      <!-- خطوة 1: اختيار الوسائط + معاينة -->
+      <div id="create-step-media" class="flex-1 overflow-y-auto p-3.5 space-y-3 no-scrollbar">
+        <div class="border-2 border-dashed border-zinc-300 dark:border-zinc-700 rounded-3xl p-4 text-center bg-white dark:bg-zinc-900">
           <label for="create-file-input" class="cursor-pointer block">
-            <i class="fas fa-cloud-upload-alt text-lg text-brand-700 mb-1"></i>
-            <p id="create-file-label" class="text-[11px] font-bold text-zinc-600 dark:text-zinc-300">اضغط لاختيار صورة أو فيديو من جهازك</p>
-            <p class="text-[10px] text-zinc-400 mt-0.5">يُرسل مباشرة ويظهر للجميع (والقصص للمتابعين)</p>
+            <i class="fas fa-cloud-upload-alt text-2xl text-brand-700 mb-2"></i>
+            <p id="create-file-label" class="text-[11px] font-bold text-zinc-600 dark:text-zinc-300">اضغط لاختيار صورة أو فيديو</p>
+            <p class="text-[10px] text-zinc-400 mt-1">بعد الاختيار ستظهر المعاينة هنا</p>
           </label>
           <input type="file" id="create-file-input" accept="image/*,video/*" class="hidden" onchange="handleCreateFileSelect(event)">
         </div>
+        <div id="create-preview-box" class="hidden rounded-3xl overflow-hidden bg-black border border-zinc-200 dark:border-zinc-800 min-h-[220px] flex items-center justify-center"></div>
+        <button type="button" id="create-next-btn" onclick="goCreateFlowStep2()" class="w-full py-3 rounded-2xl bg-brand-800 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md transition">التالي</button>
+      </div>
 
+      <!-- خطوة 2: وصف + موسيقى + هاشتاق + متعاون -->
+      <div id="create-step-details" class="hidden flex-1 overflow-y-auto p-3.5 space-y-3 no-scrollbar">
+        <div>
+          <label class="text-[11px] font-bold text-zinc-600 dark:text-zinc-300">الوصف</label>
+          <textarea id="create-caption" rows="3" oninput="handleMentionInput('create-caption', 'create-mention-box'); updateHashtagSuggestions()" placeholder="اكتب وصفاً أو @ لمنشن... استخدم # للهاشتاق" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs focus:outline-none"></textarea>
+          <div id="create-mention-box" class="hidden bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-1.5 mt-1 space-y-1 max-h-32 overflow-y-auto text-xs"></div>
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-zinc-600 dark:text-zinc-300">اسم الموسيقى المستخدمة</label>
+          <input type="text" id="create-music-name" placeholder="اتركه فارغاً = المقطع الصوت الاصلي" class="w-full mt-1 px-3 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs focus:outline-none">
+        </div>
+        <div>
+          <p class="text-[11px] font-bold text-zinc-600 dark:text-zinc-300 mb-1.5">اقتراحات هاشتاقات</p>
+          <div id="create-hashtag-suggestions" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-extrabold text-zinc-800 dark:text-zinc-100">متعاون</p>
+            <button type="button" onclick="openCollabPicker()" class="px-2.5 py-1 rounded-full bg-brand-800 text-white text-[10px] font-extrabold">إضافة متعاون</button>
+          </div>
+          <div id="create-collab-selected" class="text-[11px] text-zinc-500">لم يتم اختيار متعاون</div>
+        </div>
         <div id="create-progress-box" class="hidden space-y-1">
           <div class="flex justify-between text-[10px] font-bold text-brand-700 dark:text-emerald-400">
             <span id="create-progress-status">جاري رفع الملف...</span>
@@ -1138,10 +1238,35 @@
             <div id="create-progress-bar" class="h-full bg-brand-700 transition-all duration-200" style="width: 0%"></div>
           </div>
         </div>
-
-        <button id="publish-btn" onclick="submitCreateContent()" class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-700 text-white font-bold text-xs shadow">نشر الآن</button>
+        <button type="button" id="publish-btn" onclick="submitCreateContent()" class="w-full py-3 rounded-2xl bg-brand-800 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md">نشر الآن</button>
       </div>
     </div>
+
+    <!-- اختيار متعاون من الأصدقاء -->
+    <div id="collab-picker-modal" class="hidden fixed inset-0 bg-black/60 z-[70] flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-2.5 max-h-[80vh] flex flex-col shadow-2xl">
+        <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
+          <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">اختر متعاوناً من أصدقائك</h3>
+          <button onclick="closeModal('collab-picker-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="collab-friends-list" class="flex-1 overflow-y-auto space-y-1.5 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- قبول/رفض طلب تعاون -->
+    <div id="collab-request-modal" class="hidden fixed inset-0 bg-black/60 z-[72] flex items-center justify-center p-3">
+      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl">
+        <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">طلب تعاون</h3>
+        <p id="collab-request-text" class="text-[11px] text-zinc-700 dark:text-zinc-300 leading-relaxed"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="rejectCollabRequest()" class="py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-extrabold">رفض</button>
+          <button type="button" onclick="acceptCollabRequest()" class="py-2 rounded-xl bg-brand-800 text-white text-xs font-extrabold">موافقة</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- create-modal للتوافق: يحوّل لمسار النشر الجديد -->
+    <div id="create-modal" class="hidden"></div>
 
     <!-- نافذة تعليقات Cuts -->
     <div id="cut-comments-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end justify-center">
@@ -1541,7 +1666,7 @@
           في حال اكتشاف مخالفة، قد تتعرّض لإجراءات داخل المنصة وقد تُعرّضك للمساءلة أو غرامات قانونية وفق القوانين المعمول بها.
         </p>
         <label class="flex items-start gap-2 text-[11px] text-zinc-700 dark:text-zinc-300">
-          <input type="checkbox" id="media-policy-check" class="mt-0.5 accent-brand-700 w-3.5 h-3.5 shrink-0">
+          <input type="checkbox" id="media-policy-check" checked class="mt-0.5 accent-brand-700 w-3.5 h-3.5 shrink-0">
           <span>أقرّ بأن وسائطي لا تتضمن محتوى إباحياً أو عُري، وأتحمّل المسؤولية كاملة.</span>
         </label>
         <div class="grid grid-cols-2 gap-2">
@@ -1667,6 +1792,9 @@
     let myProfileTab = 'posts';
     let targetProfileTab = 'posts';
     let createType = 'post';
+    let selectedCollaborator = null;
+    let pendingCollabRequest = null;
+    let activeVoiceAudio = null;
     let selectedCreateFile = null;
     let regAvatarBase64 = "";
     let mediaRecorder = null;
@@ -2253,7 +2381,7 @@
     function requestMediaPolicyConfirm(actionFn) {
       pendingMediaPolicyAction = actionFn;
       const chk = document.getElementById('media-policy-check');
-      if (chk) chk.checked = false;
+      if (chk) chk.checked = true;
       openModal('media-policy-modal');
     }
 
@@ -3265,8 +3393,8 @@
       document.getElementById('target-profile-name').textContent = resolvedTarget.displayName;
       document.getElementById('target-profile-bio').textContent = resolvedTarget.bio || userObj.bio || '';
 
-      const userPosts = allPosts.filter(p => p.authorUsername === username);
-      const userCuts = allCuts.filter(c => (c.senderUsername || c.authorUsername) === username);
+      const userPosts = allPosts.filter(p => p.authorUsername === username || (p.collaborators || []).includes(username));
+      const userCuts = allCuts.filter(c => (c.senderUsername || c.authorUsername) === username || (c.collaborators || []).includes(username));
 
       document.getElementById('target-stat-content').textContent = userPosts.length + userCuts.length;
       document.getElementById('target-stat-followers').textContent = formatCompactCount(getDisplayFollowersCount(userObj));
@@ -3351,8 +3479,8 @@
         return (stats.roomMessages || 0) >= 30;
       }
       if (missionId === 'm_post_share') {
-        const myPostsCount = allPosts.filter(p => p.authorUsername === currentUser.username).length;
-        const myCutsCount = allCuts.filter(c => (c.senderUsername || c.authorUsername) === currentUser.username).length;
+        const myPostsCount = allPosts.filter(p => p.authorUsername === currentUser.username || (p.collaborators || []).includes(currentUser.username)).length;
+        const myCutsCount = allCuts.filter(c => (c.senderUsername || c.authorUsername) === currentUser.username || (c.collaborators || []).includes(currentUser.username)).length;
         return (myPostsCount + myCutsCount) >= 1;
       }
       if (missionId === 'm_social_circle') {
@@ -4092,6 +4220,7 @@
 
       document.getElementById('main-app').classList.remove('hidden');
       document.getElementById('main-app').classList.add('flex');
+      setTimeout(() => { try { maybeShowCollabRequest(); } catch (e) {} }, 800);
       // إظهار الغرف فوراً قبل اكتمال الشبكة
       renderRooms();
       renderVoiceRooms();
@@ -4232,6 +4361,7 @@
         list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         allNotifications = list;
         renderNotificationsModal();
+        try { if (document.getElementById('collab-request-modal').classList.contains('hidden')) maybeShowCollabRequest(); } catch (e) {}
       }));
 
       const cutsMessagesRef = collection(db, "chats", CUTS_STREAM_CHAT_ID, "messages");
@@ -4911,7 +5041,16 @@
             msgs.push({ id: d.id, ...data });
           }
         });
-        const sorted = sortMessagesByTime(msgs);
+        let sorted = sortMessagesByTime(msgs);
+        // غرف الدردشة العامة: الإبقاء على آخر 60 رسالة فقط وحذف الأقدم لتوفير المساحة
+        if (type === 'room' && sorted.length > 60) {
+          const excess = sorted.slice(0, sorted.length - 60);
+          sorted = sorted.slice(-60);
+          excess.forEach(m => {
+            if (!m.id) return;
+            deleteDoc(doc(db, 'chats', id, 'messages', m.id)).catch(() => {});
+          });
+        }
         currentChatMessages = sorted;
         chatMessagesCache.set(chatCacheKey, [...sorted]);
         // حدّ للذاكرة كي لا تتضخم الجلسة مع كثرة الغرف.
@@ -5168,7 +5307,15 @@
         } else if (m.msgType === 'video') {
           mediaHtml = `<video src="${m.mediaUrl}" controls playsinline onclick="event.stopPropagation(); openMediaLightbox('${m.mediaUrl}', 'video')" class="rounded-2xl max-h-60 w-full bg-black mb-1 cursor-pointer"></video>`;
         } else if (m.msgType === 'audio') {
-          mediaHtml = `<audio src="${m.mediaUrl}" controls class="w-48 h-8 my-1"></audio>`;
+          const wave = [8,14,10,18,12,16,9,15,11,17,10,14,8,13,16,11].map(h => `<span style="height:${h}px"></span>`).join('');
+          const vbTone = isMe ? 'bg-white/15 text-white' : 'bg-brand-800/10 text-brand-800 dark:text-emerald-300';
+          const vbPlay = isMe ? 'bg-white/25 text-white' : 'bg-brand-800 text-white';
+          mediaHtml = `<div class="voice-bubble ${vbTone} my-0.5" data-voice-url="${m.mediaUrl}">
+            <button type="button" onclick="event.stopPropagation(); toggleVoiceBubble(this)" class="vb-play ${vbPlay}"><i class="fas fa-play"></i></button>
+            <div class="vb-wave">${wave}</div>
+            <span class="vb-time">صوت</span>
+            <audio src="${m.mediaUrl}" preload="metadata" class="hidden voice-audio-el" onloadedmetadata="updateVoiceBubbleDuration(this)"></audio>
+          </div>`;
         }
 
         const sharedCutCardHtml = m.sharedCutId
@@ -5987,35 +6134,280 @@
     };
 
     // ==================== نشر وحذف وعرض Cuts والمنشورات ====================
+
+    // ==================== التعاون على Cuts / المنشورات ====================
+    async function sendCollabRequestNotification(targetUsername, contentType, contentId, caption) {
+      if (!targetUsername || !contentId || !currentUser) return;
+      await sendNotificationToUser(targetUsername, {
+        type: 'collab_request',
+        contentType,
+        contentId,
+        message: `يريد ${currentUser.displayName} التعاون معك في ${contentType === 'cut' ? 'مقطع Cut' : 'منشور'}${caption ? ': ' + caption.slice(0, 40) : ''}`
+      });
+    }
+
+    function findPendingCollabNotification() {
+      if (!currentUser) return null;
+      return (allNotifications || []).find(n => n.type === 'collab_request' && !n.handled && !n.read);
+    }
+
+    window.maybeShowCollabRequest = () => {
+      const n = findPendingCollabNotification();
+      if (!n) return false;
+      pendingCollabRequest = n;
+      const el = document.getElementById('collab-request-text');
+      if (el) el.textContent = n.message || 'طلب تعاون على محتوى';
+      openModal('collab-request-modal');
+      return true;
+    };
+
+    window.acceptCollabRequest = async () => {
+      if (!pendingCollabRequest || !currentUser) return;
+      const n = pendingCollabRequest;
+      const contentType = n.contentType || 'cut';
+      const contentId = n.contentId;
+      try {
+        if (contentType === 'cut' && contentId) {
+          await updateDoc(doc(db, 'chats', CUTS_STREAM_CHAT_ID, 'messages', contentId), {
+            collaborators: arrayUnion(currentUser.username),
+            pendingCollaborator: ''
+          });
+        } else if (contentType === 'post' && contentId) {
+          await updateDoc(doc(db, 'posts', contentId), {
+            collaborators: arrayUnion(currentUser.username),
+            pendingCollaborator: ''
+          });
+        }
+        if (n.id) {
+          try {
+            await updateDoc(doc(db, 'users', currentUser.username, 'notifications', n.id), {
+              handled: true,
+              read: true,
+              status: 'accepted'
+            });
+          } catch (e) {}
+        }
+        closeModal('collab-request-modal');
+        pendingCollabRequest = null;
+        showToast('تمت الموافقة — سيظهر المحتوى في حسابكما');
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر قبول التعاون');
+      }
+    };
+
+    window.rejectCollabRequest = async () => {
+      if (!pendingCollabRequest || !currentUser) return;
+      const n = pendingCollabRequest;
+      if (n.id) {
+        try {
+          await updateDoc(doc(db, 'users', currentUser.username, 'notifications', n.id), {
+            handled: true,
+            read: true,
+            status: 'rejected'
+          });
+        } catch (e) {}
+      }
+      if (n.contentId && n.contentType === 'cut') {
+        try { await updateDoc(doc(db, 'chats', CUTS_STREAM_CHAT_ID, 'messages', n.contentId), { pendingCollaborator: '' }); } catch (e) {}
+      }
+      if (n.contentId && n.contentType === 'post') {
+        try { await updateDoc(doc(db, 'posts', n.contentId), { pendingCollaborator: '' }); } catch (e) {}
+      }
+      closeModal('collab-request-modal');
+      pendingCollabRequest = null;
+      showToast('تم رفض طلب التعاون');
+    };
+
+    // ==================== مشغّل الرسائل الصوتية المخصص ====================
+    window.updateVoiceBubbleDuration = (audioEl) => {
+      try {
+        const bubble = audioEl.closest('.voice-bubble');
+        if (!bubble) return;
+        const t = bubble.querySelector('.vb-time');
+        if (!t || !audioEl.duration || !isFinite(audioEl.duration)) return;
+        const s = Math.round(audioEl.duration);
+        t.textContent = (Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'));
+      } catch (e) {}
+    };
+
+    window.toggleVoiceBubble = (btn) => {
+      const bubble = btn.closest('.voice-bubble');
+      if (!bubble) return;
+      const audio = bubble.querySelector('audio');
+      if (!audio) return;
+      document.querySelectorAll('.voice-bubble.playing').forEach(b => {
+        if (b === bubble) return;
+        b.classList.remove('playing');
+        const a = b.querySelector('audio');
+        if (a) { a.pause(); a.currentTime = 0; }
+        const ib = b.querySelector('.vb-play i');
+        if (ib) ib.className = 'fas fa-play';
+      });
+      if (audio.paused) {
+        audio.play().catch(() => {});
+        bubble.classList.add('playing');
+        btn.querySelector('i').className = 'fas fa-pause';
+        audio.onended = () => {
+          bubble.classList.remove('playing');
+          btn.querySelector('i').className = 'fas fa-play';
+        };
+      } else {
+        audio.pause();
+        bubble.classList.remove('playing');
+        btn.querySelector('i').className = 'fas fa-play';
+      }
+    };
+
+    window.openPublishHub = () => {
+      pauseAllCutVideos();
+      document.getElementById('publish-hub-page').classList.remove('hidden');
+    };
+
+    window.closePublishHub = () => {
+      document.getElementById('publish-hub-page').classList.add('hidden');
+    };
+
     window.openCreateModal = (type) => {
-      setCreateType(type);
-      selectedCreateFile = null;
-      document.getElementById('create-caption').value = '';
-      document.getElementById('create-mention-box').classList.add('hidden');
-      document.getElementById('create-file-label').textContent = "اضغط لاختيار صورة أو فيديو من جهازك";
-      document.getElementById('create-progress-box').classList.add('hidden');
-      openModal('create-modal');
+      // القصة من صفحة الأصدقاء + أي استدعاء قديم
+      startCreateFlow(type || 'post');
     };
 
     window.setCreateType = (type) => {
-      createType = type;
-      ['post', 'cut', 'story'].forEach(t => {
-        document.getElementById(`type-${t}-btn`).className = t === type
-          ? "py-1.5 rounded-lg bg-brand-800 text-white"
-          : "py-1.5 rounded-lg text-zinc-600 dark:text-zinc-300";
-      });
+      createType = type || 'post';
     };
+
+    window.startCreateFlow = (type) => {
+      createType = type || 'post';
+      selectedCreateFile = null;
+      selectedCollaborator = null;
+      closePublishHub();
+      const titleMap = { cut: 'نشر Cut', post: 'نشر منشور', story: 'نشر قصة' };
+      document.getElementById('create-flow-title').textContent = titleMap[createType] || 'نشر جديد';
+      document.getElementById('create-flow-step-label').textContent = '1 / 2';
+      document.getElementById('create-step-media').classList.remove('hidden');
+      document.getElementById('create-step-details').classList.add('hidden');
+      const cap = document.getElementById('create-caption');
+      if (cap) cap.value = '';
+      const music = document.getElementById('create-music-name');
+      if (music) music.value = '';
+      const fileInp = document.getElementById('create-file-input');
+      if (fileInp) fileInp.value = '';
+      document.getElementById('create-file-label').textContent = createType === 'cut'
+        ? 'اضغط لاختيار فيديو للـ Cut'
+        : 'اضغط لاختيار صورة أو فيديو';
+      document.getElementById('create-preview-box').classList.add('hidden');
+      document.getElementById('create-preview-box').innerHTML = '';
+      document.getElementById('create-progress-box').classList.add('hidden');
+      document.getElementById('create-mention-box').classList.add('hidden');
+      document.getElementById('create-collab-selected').textContent = 'لم يتم اختيار متعاون';
+      updateHashtagSuggestions();
+      document.getElementById('create-flow-page').classList.remove('hidden');
+    };
+
+    window.closeCreateFlow = () => {
+      document.getElementById('create-flow-page').classList.add('hidden');
+      selectedCreateFile = null;
+      selectedCollaborator = null;
+    };
+
+    window.goCreateFlowStep2 = () => {
+      if (createType === 'cut' && !selectedCreateFile) {
+        showToast('يرجى اختيار فيديو أولاً');
+        return;
+      }
+      if (createType === 'story' && !selectedCreateFile) {
+        showToast('يرجى اختيار صورة أو فيديو للقصة');
+        return;
+      }
+      if (createType === 'post' && !selectedCreateFile && !(document.getElementById('create-caption').value || '').trim()) {
+        // المنشور يمكن أن يكون نصاً فقط — اسمح بالمتابعة
+      }
+      document.getElementById('create-step-media').classList.add('hidden');
+      document.getElementById('create-step-details').classList.remove('hidden');
+      document.getElementById('create-flow-step-label').textContent = '2 / 2';
+      updateHashtagSuggestions();
+    };
+
+    window.updateHashtagSuggestions = () => {
+      const box = document.getElementById('create-hashtag-suggestions');
+      if (!box) return;
+      const defaults = ['#Quony', '#يوميات', '#ضحك', '#سفر', '#موضة', '#رياضة', '#موسيقى', '#تصوير'];
+      const cap = (document.getElementById('create-caption')?.value || '');
+      const used = new Set((cap.match(/#([؀-ۿa-zA-Z0-9_]+)/g) || []).map(x => x.toLowerCase()));
+      // هاشتاقات شائعة من Cuts الحالية
+      const freq = {};
+      (allCuts || []).slice(0, 80).forEach(c => {
+        (c.hashtags || extractHashtags(c.text || c.caption || '')).forEach(h => {
+          const k = String(h).toLowerCase();
+          freq[k] = (freq[k] || 0) + 1;
+        });
+      });
+      const popular = Object.keys(freq).sort((a, b) => freq[b] - freq[a]).slice(0, 8).map(h => '#' + h);
+      const list = [...new Set([...popular, ...defaults])].filter(t => !used.has(t.toLowerCase())).slice(0, 10);
+      box.innerHTML = list.map(tag => `
+        <button type="button" onclick="appendHashtagSuggestion('${tag.replace(/'/g, "\'")}')" class="px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-[10px] font-extrabold text-brand-800 dark:text-emerald-400">${tag}</button>
+      `).join('') || '<span class="text-[10px] text-zinc-400">لا اقتراحات حالياً</span>';
+    };
+
+    window.appendHashtagSuggestion = (tag) => {
+      const el = document.getElementById('create-caption');
+      if (!el) return;
+      const v = el.value;
+      el.value = (v + (v && !/\s$/.test(v) ? ' ' : '') + tag + ' ').trimStart();
+      updateHashtagSuggestions();
+      el.focus();
+    };
+
+    window.openCollabPicker = () => {
+      if (!currentUser) return;
+      const friends = [...new Set([...(currentUser.following || []), ...(currentUser.followers || [])])]
+        .filter(u => u && u !== currentUser.username && !isBlockedUser(u));
+      const box = document.getElementById('collab-friends-list');
+      if (!friends.length) {
+        box.innerHTML = '<p class="text-center text-zinc-400 py-6">لا يوجد أصدقاء حالياً</p>';
+      } else {
+        box.innerHTML = friends.map(uname => {
+          const u = allUsers.find(x => x.username === uname) || { username: uname, displayName: uname, avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${uname}` };
+          return `<button type="button" onclick="selectCollaborator('${u.username}')" class="w-full flex items-center gap-2 p-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 hover:border-brand-700 border border-transparent text-right">
+            <img src="${u.avatar}" class="w-8 h-8 rounded-full object-cover">
+            <div class="min-w-0">
+              <p class="font-bold text-xs truncate">${escapeHtml(u.displayName)}</p>
+              <p class="text-[10px] text-zinc-400" dir="ltr">@${escapeHtml(u.username)}</p>
+            </div>
+          </button>`;
+        }).join('');
+      }
+      openModal('collab-picker-modal');
+    };
+
+    window.selectCollaborator = (username) => {
+      selectedCollaborator = username;
+      const u = allUsers.find(x => x.username === username);
+      document.getElementById('create-collab-selected').innerHTML = u
+        ? `<span class="font-bold text-brand-800 dark:text-emerald-400">${escapeHtml(u.displayName)}</span> <span class="text-zinc-400" dir="ltr">@${escapeHtml(username)}</span>
+           <button type="button" onclick="selectedCollaborator=null;document.getElementById('create-collab-selected').textContent='لم يتم اختيار متعاون';" class="text-red-500 text-[10px] font-bold mr-2">إزالة</button>`
+        : username;
+      closeModal('collab-picker-modal');
+    };
+
 
     window.handleCreateFileSelect = (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      // أعد اختيار الملف بعد التعهد
-      const input = e.target;
       requestMediaPolicyConfirm(() => {
         selectedCreateFile = file;
         document.getElementById('create-file-label').textContent = `تم اختيار: ${file.name}`;
+        const box = document.getElementById('create-preview-box');
+        if (box) {
+          box.classList.remove('hidden');
+          const url = URL.createObjectURL(file);
+          const isVideo = (file.type || '').startsWith('video');
+          box.innerHTML = isVideo
+            ? `<video src="${url}" controls playsinline class="w-full max-h-[50vh] object-contain bg-black"></video>`
+            : `<img src="${url}" class="w-full max-h-[50vh] object-contain">`;
+        }
       });
-      // إن ألغى المستخدم ننظّف لاحقاً من cancelMediaPolicy
     };
 
     window.submitCreateContent = async () => {
@@ -6056,23 +6448,31 @@
 
         if (createType === 'cut') {
           const cutHashtags = extractHashtags(caption);
-          const cutDoc = await addDoc(collection(db, "chats", CUTS_STREAM_CHAT_ID, "messages"), {
+          const musicName = (document.getElementById('create-music-name')?.value || '').trim();
+          const cutPayload = {
             msgType: mediaType === 'video' ? 'video' : 'image',
             mediaUrl,
             text: caption,
             hashtags: cutHashtags,
+            musicName: musicName || '',
             senderUsername: currentUser.username,
             senderName: currentUser.displayName,
             senderAvatar: currentUser.avatar,
+            collaborators: [],
+            pendingCollaborator: selectedCollaborator || '',
             likes: [],
             comments: [],
             createdAt: Date.now()
-          });
+          };
+          const cutDoc = await addDoc(collection(db, "chats", CUTS_STREAM_CHAT_ID, "messages"), cutPayload);
+          if (selectedCollaborator) {
+            await sendCollabRequestNotification(selectedCollaborator, 'cut', cutDoc.id, caption);
+          }
           if (caption) {
             await dispatchMentionsNotifications(caption, { kind: 'cut', id: cutDoc.id, isPrivateChat: false });
           }
           showToast("تم نشر مقطع Cut للجميع!");
-          closeModal('create-modal');
+          closeCreateFlow();
           switchMainTab('cuts');
         } else if (createType === 'story') {
           await addDoc(collection(db, "stories"), {
@@ -6090,24 +6490,31 @@
             await dispatchMentionsNotifications(caption, { kind: 'story', isPrivateChat: false });
           }
           showToast("تم نشر قصتك لمتابعيك لمدة 24 ساعة!");
-          closeModal('create-modal');
+          closeCreateFlow();
           switchMainTab('friends');
         } else {
-          await addDoc(collection(db, "posts"), {
+          const musicName = (document.getElementById('create-music-name')?.value || '').trim();
+          const postRef = await addDoc(collection(db, "posts"), {
             authorUsername: currentUser.username,
             authorName: currentUser.displayName,
             authorAvatar: currentUser.avatar,
             caption,
             mediaUrl,
             mediaType,
+            musicName: musicName || '',
+            collaborators: [],
+            pendingCollaborator: selectedCollaborator || '',
             likes: [],
             createdAt: Date.now()
           });
+          if (selectedCollaborator) {
+            await sendCollabRequestNotification(selectedCollaborator, 'post', postRef.id, caption);
+          }
           if (caption) {
             await dispatchMentionsNotifications(caption, { kind: 'post', isPrivateChat: false });
           }
           showToast("تم نشر منشورك للجميع!");
-          closeModal('create-modal');
+          closeCreateFlow();
           switchHomeSubTab('feed');
         }
       } catch (err) {
@@ -6480,10 +6887,14 @@
             <div class="absolute right-4 left-16 bottom-20 z-20">
               ${repostersLabelHtml}
               <div class="flex items-center gap-2 mb-1.5 w-fit">
-                <div onclick="openUserProfile('${senderUsername}')" class="flex items-center gap-2 cursor-pointer">
-                  <img src="${senderAvatar}" class="w-9 h-9 rounded-full object-cover border-2 border-emerald-400">
-                  <div>
-                    <p class="font-extrabold text-xs drop-shadow hover:underline">${escapeHtml(senderName)}</p>
+                <div class="flex items-center gap-2">
+                  <img src="${senderAvatar}" onclick="openUserProfile('${senderUsername}')" class="w-9 h-9 rounded-full object-cover border-2 border-emerald-400 cursor-pointer">
+                  <div class="min-w-0">
+                    <button type="button" onclick="openUserProfile('${senderUsername}')" class="font-extrabold text-xs drop-shadow hover:underline block truncate max-w-[140px]">${escapeHtml(senderName)}</button>
+                    ${(cut.collaborators || []).map(cu => {
+                      const cp = resolveUserProfile(cu, { username: cu });
+                      return `<button type="button" onclick="openUserProfile('${cu}')" class="font-extrabold text-xs drop-shadow hover:underline block truncate max-w-[140px] opacity-95">${escapeHtml(cp.displayName)}</button>`;
+                    }).join('')}
                     <p class="text-[11px] text-emerald-300 drop-shadow" dir="ltr">@${escapeHtml(senderUsername)}</p>
                   </div>
                 </div>
@@ -6494,6 +6905,10 @@
                     : '')
                 }
               </div>
+              <p class="text-[10px] text-white/85 font-bold drop-shadow mb-1 flex items-center gap-1">
+                <i class="fas fa-music text-[9px] text-emerald-300"></i>
+                <span>${escapeHtml((cut.musicName || '').trim() || 'المقطع الصوت الاصلي')}</span>
+              </p>
               ${captionText ? `<p class="text-xs text-white/95 leading-relaxed drop-shadow">${formatCutCaptionHtml(captionText)}</p>` : ''}
             </div>
           </div>
@@ -7976,8 +8391,8 @@
       document.getElementById('profile-username').textContent = '@' + currentUser.username;
       document.getElementById('profile-bio').textContent = currentUser.bio || '';
 
-      const myPosts = allPosts.filter(p => p.authorUsername === currentUser.username);
-      const myCuts = allCuts.filter(c => (c.senderUsername || c.authorUsername) === currentUser.username);
+      const myPosts = allPosts.filter(p => p.authorUsername === currentUser.username || (p.collaborators || []).includes(currentUser.username));
+      const myCuts = allCuts.filter(c => (c.senderUsername || c.authorUsername) === currentUser.username || (c.collaborators || []).includes(currentUser.username));
       document.getElementById('stat-posts').textContent = myPosts.length + myCuts.length;
       document.getElementById('stat-followers').textContent = formatCompactCount(getDisplayFollowersCount(currentUser));
       document.getElementById('stat-following').textContent = (currentUser.following || []).length;
