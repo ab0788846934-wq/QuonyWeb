@@ -1321,6 +1321,30 @@
       </div>
     </div>
 
+    <!-- اختيار: قصة أو ملاحظة -->
+    <div id="story-or-note-modal" class="hidden fixed inset-0 bg-black/60 z-[69] flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
+          <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">ماذا تريد أن تضيف؟</h3>
+          <button onclick="closeModal('story-or-note-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
+        </div>
+        <button type="button" onclick="closeModal('story-or-note-modal'); startCreateFlow('story')" class="w-full p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800 flex items-center gap-3 text-right hover:border-brand-700 border border-transparent transition">
+          <div class="w-10 h-10 rounded-xl bg-brand-800 text-white flex items-center justify-center"><i class="fas fa-circle"></i></div>
+          <div>
+            <p class="text-sm font-extrabold">قصة</p>
+            <p class="text-[10px] text-zinc-500">صورة أو فيديو لمدة 24 ساعة</p>
+          </div>
+        </button>
+        <button type="button" onclick="closeModal('story-or-note-modal'); openStoryNoteModal()" class="w-full p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800 flex items-center gap-3 text-right hover:border-brand-700 border border-transparent transition">
+          <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center"><i class="fas fa-comment-dots"></i></div>
+          <div>
+            <p class="text-sm font-extrabold">ملاحظة</p>
+            <p class="text-[10px] text-zinc-500">نص يظهر كفقاعة عند صورتك لمدة 24 ساعة</p>
+          </div>
+        </button>
+      </div>
+    </div>
+
     <!-- إضافة ملاحظة قصة -->
     <div id="story-note-modal" class="hidden fixed inset-0 bg-black/60 z-[70] flex items-end sm:items-center justify-center p-3">
       <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto">
@@ -1340,18 +1364,40 @@
     </div>
 
     <!-- عرض الملاحظة كاملة -->
-    <div id="story-note-view-modal" class="hidden fixed inset-0 bg-black/60 z-[71] flex items-center justify-center p-3">
-      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl">
-        <div class="flex items-center gap-2">
-          <img id="story-note-view-avatar" src="" class="w-10 h-10 rounded-full object-cover border-2 border-brand-700">
-          <div>
-            <p id="story-note-view-name" class="text-xs font-extrabold"></p>
-            <p class="text-[10px] text-zinc-400">ملاحظة • 24 ساعة</p>
+    <div id="story-note-view-modal" class="hidden fixed inset-0 bg-black/60 z-[71] flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl max-h-[90vh] flex flex-col">
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <img id="story-note-view-avatar" src="" class="w-10 h-10 rounded-full object-cover border-2 border-brand-700 shrink-0">
+            <div class="min-w-0">
+              <p id="story-note-view-name" class="text-xs font-extrabold truncate"></p>
+              <p class="text-[10px] text-zinc-400">ملاحظة • 24 ساعة</p>
+            </div>
           </div>
+          <button onclick="closeModal('story-note-view-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px] shrink-0"><i class="fas fa-times"></i></button>
         </div>
         <p id="story-note-view-text" class="text-sm leading-relaxed text-zinc-800 dark:text-zinc-100"></p>
         <div id="story-note-view-music" class="hidden"></div>
-        <button type="button" onclick="closeModal('story-note-view-modal')" class="w-full py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-extrabold">إغلاق</button>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <button type="button" id="story-note-like-btn" onclick="toggleStoryNoteLike()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-[11px] font-extrabold">
+            <i class="far fa-heart text-rose-500"></i>
+            <span id="story-note-likes-count">0</span>
+          </button>
+          <span class="text-[10px] text-zinc-400" id="story-note-replies-count-label">0 ردود</span>
+        </div>
+
+        <div id="story-note-likers-box" class="hidden shrink-0">
+          <p class="text-[10px] font-extrabold text-zinc-500 mb-1">أعجبوا بملاحظتك</p>
+          <div id="story-note-likers-list" class="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto"></div>
+        </div>
+
+        <div class="flex-1 min-h-0 overflow-y-auto space-y-2 border-t border-zinc-100 dark:border-zinc-800 pt-2" id="story-note-replies-list"></div>
+
+        <div class="flex items-center gap-2 shrink-0 border-t border-zinc-100 dark:border-zinc-800 pt-2">
+          <input type="text" id="story-note-reply-input" placeholder="اكتب رداً..." class="flex-1 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800 text-xs focus:outline-none" maxlength="300">
+          <button type="button" onclick="sendStoryNoteReply()" class="px-3 py-2 rounded-xl bg-brand-800 text-white text-[11px] font-extrabold shrink-0">رد</button>
+        </div>
       </div>
     </div>
 
@@ -6203,6 +6249,8 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
           musicName: (selectedStoryNoteMusic && selectedStoryNoteMusic.title) || '',
           mediaUrl: (selectedStoryNoteMusic && selectedStoryNoteMusic.mediaUrl) || '',
           coverUrl: (selectedStoryNoteMusic && selectedStoryNoteMusic.coverUrl) || '',
+          likes: [],
+          replies: [],
           createdAt: Date.now()
         });
         closeModal('story-note-modal');
@@ -6213,13 +6261,19 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       }
     };
 
+    window.openStoryOrNoteChooser = function openStoryOrNoteChooser() {
+      openModal('story-or-note-modal');
+    };
+
     window.openStoryNoteView = function openStoryNoteView(noteId) {
       const n = (allStoryNotes || []).find(function(x) { return x.id === noteId; });
       if (!n) return;
+      activeStoryNoteId = noteId;
       const sp = resolveUserProfile(n.authorUsername, n);
       document.getElementById('story-note-view-avatar').src = sp.avatar;
       document.getElementById('story-note-view-name').textContent = sp.displayName;
       document.getElementById('story-note-view-text').textContent = n.text || '';
+
       const musicBox = document.getElementById('story-note-view-music');
       if (n.mediaUrl) {
         musicBox.classList.remove('hidden');
@@ -6232,7 +6286,93 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         musicBox.classList.add('hidden');
         musicBox.innerHTML = '';
       }
+
+      const likes = Array.isArray(n.likes) ? n.likes : [];
+      const liked = currentUser && likes.includes(currentUser.username);
+      const likeBtn = document.getElementById('story-note-like-btn');
+      if (likeBtn) {
+        likeBtn.innerHTML = '<i class="' + (liked ? 'fas' : 'far') + ' fa-heart text-rose-500"></i><span id="story-note-likes-count">' + likes.length + '</span>';
+      }
+      const replies = Array.isArray(n.replies) ? n.replies : [];
+      const repliesLabel = document.getElementById('story-note-replies-count-label');
+      if (repliesLabel) repliesLabel.textContent = replies.length + ' ردود';
+
+      // المعجبون يظهرون لصاحب الملاحظة فقط
+      const likersBox = document.getElementById('story-note-likers-box');
+      const likersList = document.getElementById('story-note-likers-list');
+      const isOwner = currentUser && n.authorUsername === currentUser.username;
+      if (likersBox && likersList) {
+        if (isOwner && likes.length) {
+          likersBox.classList.remove('hidden');
+          likersList.innerHTML = likes.map(function(u) {
+            const p = resolveUserProfile(u, { username: u });
+            return '<button type="button" onclick="openUserProfile(\'' + u + '\')" class="flex items-center gap-1 px-2 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold">' +
+              '<img src="' + p.avatar + '" class="w-4 h-4 rounded-full object-cover">' +
+              escapeHtml(p.displayName) + '</button>';
+          }).join('');
+        } else {
+          likersBox.classList.add('hidden');
+          likersList.innerHTML = '';
+        }
+      }
+
+      const repliesBox = document.getElementById('story-note-replies-list');
+      if (repliesBox) {
+        if (!replies.length) {
+          repliesBox.innerHTML = '<p class="text-[10px] text-zinc-400 text-center py-2">لا ردود بعد</p>';
+        } else {
+          repliesBox.innerHTML = replies.slice().sort(function(a, b) { return (a.createdAt || 0) - (b.createdAt || 0); }).map(function(r) {
+            const rp = resolveUserProfile(r.username, r);
+            return '<div class="flex items-start gap-2">' +
+              '<img src="' + rp.avatar + '" class="w-6 h-6 rounded-full object-cover shrink-0 cursor-pointer" onclick="openUserProfile(\'' + (r.username || '') + '\')">' +
+              '<div class="min-w-0 flex-1 bg-zinc-50 dark:bg-zinc-800 rounded-xl px-2.5 py-1.5">' +
+              '<p class="text-[10px] font-extrabold">' + escapeHtml(rp.displayName) + '</p>' +
+              '<p class="text-[11px] text-zinc-700 dark:text-zinc-200">' + escapeHtml(r.text || '') + '</p>' +
+              '</div></div>';
+          }).join('');
+        }
+      }
+
       openModal('story-note-view-modal');
+    };
+
+    window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
+      if (!currentUser || !activeStoryNoteId) return;
+      const n = (allStoryNotes || []).find(function(x) { return x.id === activeStoryNoteId; });
+      if (!n) return;
+      const likes = Array.isArray(n.likes) ? n.likes.slice() : [];
+      const has = likes.includes(currentUser.username);
+      try {
+        await updateDoc(doc(db, 'storyNotes', activeStoryNoteId), {
+          likes: has ? arrayRemove(currentUser.username) : arrayUnion(currentUser.username)
+        });
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر تحديث الإعجاب');
+      }
+    };
+
+    window.sendStoryNoteReply = async function sendStoryNoteReply() {
+      if (!currentUser || !activeStoryNoteId) return;
+      const input = document.getElementById('story-note-reply-input');
+      const textVal = (input && input.value || '').trim();
+      if (!textVal) return;
+      const reply = {
+        username: currentUser.username,
+        displayName: currentUser.displayName,
+        avatar: currentUser.avatar,
+        text: textVal.slice(0, 300),
+        createdAt: Date.now()
+      };
+      try {
+        await updateDoc(doc(db, 'storyNotes', activeStoryNoteId), {
+          replies: arrayUnion(reply)
+        });
+        if (input) input.value = '';
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر إرسال الرد');
+      }
     };
 
     window.toggleStickers = () => {
@@ -7801,12 +7941,11 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       const myNote = (allStoryNotes || []).find(n => n.authorUsername === currentUser?.username);
       const addBtn = `
         <div class="flex flex-col items-center shrink-0 space-y-1">
-          <button onclick="openCreateModal('story')" class="w-12 h-12 rounded-full bg-brand-900 text-emerald-300 border-2 border-dashed border-emerald-500 flex items-center justify-center text-sm relative">
+          <button onclick="openStoryOrNoteChooser()" class="w-12 h-12 rounded-full bg-brand-900 text-emerald-300 border-2 border-dashed border-emerald-500 flex items-center justify-center text-sm relative">
             <i class="fas fa-plus"></i>
             ${myNote ? `<span class="story-note-bubble" onclick="event.stopPropagation(); openStoryNoteView('${myNote.id}')">${escapeHtml((myNote.text || '').slice(0, 18))}${(myNote.text || '').length > 18 ? '…' : ''}</span>` : ''}
           </button>
           <span class="text-[10px] font-bold">قصتك</span>
-          <button type="button" onclick="openStoryNoteModal()" class="text-[9px] font-extrabold text-brand-800 dark:text-emerald-400">+ ملاحظة</button>
         </div>
       `;
 
