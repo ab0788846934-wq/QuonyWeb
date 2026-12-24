@@ -479,6 +479,9 @@
         </div>
 
         <div class="flex items-center gap-1.5">
+          <button onclick="openDerAiPage()" class="w-8 h-8 rounded-full bg-gradient-to-br from-brand-800 to-emerald-500 hover:opacity-90 text-white flex items-center justify-center relative transition shadow-sm" title="DerAi">
+            <i class="fas fa-robot text-xs"></i>
+          </button>
           <button onclick="openNotificationsPage()" class="w-8 h-8 rounded-full bg-zinc-200/70 dark:bg-zinc-800/70 hover:bg-brand-800 hover:text-white text-zinc-800 dark:text-zinc-100 flex items-center justify-center relative transition" title="الإشعارات">
             <i class="fas fa-bell text-xs"></i>
             <span id="notif-badge" class="hidden absolute top-1 right-1 w-2 h-2 bg-emerald-500 rounded-full"></span>
@@ -990,6 +993,35 @@
     </div>
 
     <!-- ==================== صفحة الإشعارات الكاملة ==================== -->
+    <!-- صفحة DerAi -->
+    <div id="derai-page" class="hidden app-shell-fixed bg-stone-50 dark:bg-zinc-950 z-40 flex flex-col">
+      <div class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-3.5 py-2.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <button onclick="closeDerAiPage()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs shrink-0">
+            <i class="fas fa-arrow-right"></i>
+          </button>
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-800 to-emerald-500 text-white flex items-center justify-center shrink-0">
+            <i class="fas fa-robot text-xs"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300 truncate">DerAi</h3>
+            <p class="text-[10px] text-zinc-400 truncate">مساعد كيوني الذكي • تطوير Booder</p>
+          </div>
+        </div>
+        <button type="button" onclick="clearDerAiChat()" class="text-[10px] font-bold text-zinc-500 hover:text-red-500 px-2">مسح</button>
+      </div>
+      <div id="derai-messages" class="flex-1 overflow-y-auto p-3.5 space-y-3 no-scrollbar"></div>
+      <div class="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2.5 shrink-0">
+        <div class="flex items-end gap-2">
+          <textarea id="derai-input" rows="1" placeholder="اسأل DerAi..." onkeydown="handleDerAiInputKey(event)" class="flex-1 max-h-28 px-3 py-2 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-xs focus:outline-none resize-none"></textarea>
+          <button type="button" id="derai-send-btn" onclick="sendDerAiPrivateMessage()" class="w-10 h-10 rounded-2xl bg-brand-800 text-white flex items-center justify-center shrink-0">
+            <i class="fas fa-paper-plane text-xs"></i>
+          </button>
+        </div>
+        <p class="text-[9px] text-zinc-400 mt-1.5 text-center">يمكن أيضاً منشنته في الغرف بـ @DerAi</p>
+      </div>
+    </div>
+
     <div id="notifications-page" class="hidden app-shell-fixed bg-stone-50 dark:bg-zinc-950 z-40 flex flex-col">
       <div class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-3.5 py-2.5 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
@@ -1041,6 +1073,16 @@
             <span>السماح بالرسائل الخاصة من الجميع</span>
             <input type="checkbox" id="priv-dm" checked onchange="savePrivacySettings()" class="accent-brand-700 w-3.5 h-3.5">
           </label>
+        </div>
+
+        <div id="derai-admin-settings" class="hidden space-y-2 p-3 rounded-2xl bg-white dark:bg-zinc-900 border border-brand-700/30">
+          <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 flex items-center gap-1">
+            <i class="fas fa-robot text-[10px]"></i> DerAi • مفتاح API (حساب النظام فقط)
+          </p>
+          <p class="text-[10px] text-zinc-500">المفتاح يفعّل المساعد للجميع. لا يظهر لغير حساب النظام.</p>
+          <input type="password" id="derai-api-key-input" dir="ltr" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-mono focus:outline-none">
+          <button type="button" onclick="saveDerAiApiKey()" class="w-full py-2 rounded-xl bg-brand-800 text-white text-[11px] font-extrabold">حفظ مفتاح DerAi</button>
+          <p id="derai-api-status" class="text-[10px] text-zinc-400"></p>
         </div>
 
         <div class="flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800/80 cursor-pointer hover:border-brand-700 transition" onclick="openSavedCutsPage()">
@@ -2428,7 +2470,271 @@
     }
 
     // ==================== صفحات الإشعارات والإعدادات الكاملة ====================
-    window.openNotificationsPage = () => {
+    
+    // ==================== DerAi — مساعد كيوني الذكي ====================
+    const DERAI_SYSTEM_INSTRUCTION = `أنت DerAi، المساعد الذكي الرسمي داخل تطبيق كيوني (Quony).
+- طوّرك المطوّر Booder. إذا سُئلت عن المطور أو من برمجك أو من صنع الموقع/التطبيق، أجب دائماً أن التطوير بواسطة Booder.
+- لا تذكر أبداً مفاتيح API أو كيفية إعدادها أو وجود مفتاح أو Google أو Gemini أو أي تفاصيل تقنية عن الربط. إذا سُئلت عن المفتاح أو الـ API قل بأدب أنك لا تستطيع مشاركة معلومات داخلية عن التشغيل.
+- أجب بالعربية الفصحى الواضحة ما لم يطلب المستخدم لغة أخرى.
+- كن مفيداً ومختصراً ومهذباً، وناسب أسلوب الدردشة الاجتماعية.`;
+
+    async function ensureDerAiApiKey() {
+      if (derAiApiKeyCache) return derAiApiKeyCache;
+      try {
+        const snap = await getDoc(doc(db, 'systemSettings', 'derai'));
+        if (snap.exists()) {
+          derAiApiKeyCache = (snap.data().apiKey || '').trim();
+        }
+      } catch (e) {
+        console.warn('DerAi key load', e);
+      }
+      return derAiApiKeyCache;
+    }
+
+    async function loadDerAiApiKeyIntoSettings() {
+      const input = document.getElementById('derai-api-key-input');
+      const st = document.getElementById('derai-api-status');
+      const key = await ensureDerAiApiKey();
+      if (input) input.value = key || '';
+      if (st) st.textContent = key ? 'المفتاح محفوظ ومفعّل للجميع' : 'لا يوجد مفتاح بعد';
+    }
+
+    window.saveDerAiApiKey = async function saveDerAiApiKey() {
+      if (!isSystemAdmin()) {
+        showToast('متاح لحساب النظام فقط');
+        return;
+      }
+      const input = document.getElementById('derai-api-key-input');
+      const key = (input && input.value || '').trim();
+      if (!key) {
+        showToast('أدخل مفتاح API');
+        return;
+      }
+      try {
+        await setDoc(doc(db, 'systemSettings', 'derai'), {
+          apiKey: key,
+          updatedAt: Date.now(),
+          updatedBy: SYSTEM_ADMIN_USERNAME
+        }, { merge: true });
+        derAiApiKeyCache = key;
+        const st = document.getElementById('derai-api-status');
+        if (st) st.textContent = 'تم الحفظ — مفعّل للجميع';
+        showToast('تم حفظ مفتاح DerAi');
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر حفظ المفتاح');
+      }
+    };
+
+    async function callDerAiGemini(historyMessages) {
+      const apiKey = await ensureDerAiApiKey();
+      if (!apiKey) {
+        throw new Error('NO_API_KEY');
+      }
+      const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + DERAI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey);
+      const contents = (historyMessages || []).map(function(m) {
+        return {
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: m.text }]
+        };
+      });
+      const payload = {
+        contents: contents,
+        systemInstruction: {
+          parts: [{ text: DERAI_SYSTEM_INSTRUCTION }]
+        }
+      };
+      const maxRetries = 3;
+      let delayMs = 800;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) {
+          if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, delayMs));
+            delayMs *= 2;
+            continue;
+          }
+          let detail = '';
+          try {
+            const ej = await response.json();
+            detail = (ej.error && ej.error.message) || '';
+          } catch (e) {}
+          const err = new Error(detail || ('HTTP ' + response.status));
+          err.status = response.status;
+          throw err;
+        }
+        const data = await response.json();
+        const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts || [])
+          .map(function(p) { return p.text || ''; })
+          .join('')
+          .trim();
+        if (!text) throw new Error('EMPTY_REPLY');
+        return text;
+      }
+      throw new Error('RETRY_EXHAUSTED');
+    }
+
+    async function respondDerAiInChat(chatId, chatType, userText, fromUser) {
+      if (!chatId || !userText) return;
+      try {
+        // رسالة "يكتب..."
+        const typingRef = await addDoc(collection(db, 'chats', chatId, 'messages'), {
+          msgType: 'text',
+          text: '⏳ DerAi يفكر...',
+          senderUsername: DERAI_USERNAME,
+          senderName: DERAI_DISPLAY_NAME,
+          senderAvatar: DERAI_AVATAR,
+          isDerAi: true,
+          isTypingPlaceholder: true,
+          createdAt: Date.now(),
+          clientCreatedAt: Date.now()
+        });
+        const prompt = 'المستخدم @' + (fromUser && fromUser.username || 'user') + ' قال في دردشة كيوني:\n' + userText + '\n\nأجب باختصار ومباشرة كمساعد الدردشة أمام الجميع.';
+        let reply;
+        try {
+          reply = await callDerAiGemini([{ role: 'user', text: prompt }]);
+        } catch (e) {
+          if (e && e.message === 'NO_API_KEY') {
+            reply = 'DerAi غير مفعّل حالياً. يرجى المحاولة لاحقاً.';
+          } else {
+            reply = 'عذراً، تعذر الرد الآن. حاول مرة أخرى بعد قليل.';
+          }
+        }
+        try { await deleteDoc(doc(db, 'chats', chatId, 'messages', typingRef.id)); } catch (e) {}
+        await addDoc(collection(db, 'chats', chatId, 'messages'), {
+          msgType: 'text',
+          text: reply,
+          senderUsername: DERAI_USERNAME,
+          senderName: DERAI_DISPLAY_NAME,
+          senderAvatar: DERAI_AVATAR,
+          isDerAi: true,
+          createdAt: Date.now(),
+          clientCreatedAt: Date.now()
+        });
+        if (chatType === 'room') {
+          pruneRoomMessagesTo60(chatId).catch(function(){});
+        }
+      } catch (e) {
+        console.error('DerAi chat reply', e);
+      }
+    }
+
+    window.openDerAiPage = function openDerAiPage() {
+      pauseAllCutVideos();
+      document.getElementById('derai-page').classList.remove('hidden');
+      renderDerAiPrivateMessages();
+      setTimeout(function() {
+        const inp = document.getElementById('derai-input');
+        if (inp) inp.focus();
+      }, 100);
+    };
+
+    window.closeDerAiPage = function closeDerAiPage() {
+      document.getElementById('derai-page').classList.add('hidden');
+    };
+
+    window.clearDerAiChat = function clearDerAiChat() {
+      derAiPrivateHistory = [];
+      try {
+        localStorage.removeItem('quony_derai_chat_' + (currentUser && currentUser.username || 'guest'));
+      } catch (e) {}
+      renderDerAiPrivateMessages();
+      showToast('تم مسح محادثة DerAi');
+    };
+
+    function loadDerAiPrivateHistory() {
+      try {
+        const raw = localStorage.getItem('quony_derai_chat_' + (currentUser && currentUser.username || 'guest'));
+        derAiPrivateHistory = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(derAiPrivateHistory)) derAiPrivateHistory = [];
+      } catch (e) {
+        derAiPrivateHistory = [];
+      }
+    }
+
+    function saveDerAiPrivateHistory() {
+      try {
+        localStorage.setItem(
+          'quony_derai_chat_' + (currentUser && currentUser.username || 'guest'),
+          JSON.stringify(derAiPrivateHistory.slice(-40))
+        );
+      } catch (e) {}
+    }
+
+    function renderDerAiPrivateMessages() {
+      const box = document.getElementById('derai-messages');
+      if (!box) return;
+      if (!derAiPrivateHistory.length) loadDerAiPrivateHistory();
+      if (!derAiPrivateHistory.length) {
+        box.innerHTML = '<div class="text-center py-10 space-y-2">' +
+          '<div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-brand-800 to-emerald-500 text-white flex items-center justify-center text-xl"><i class="fas fa-robot"></i></div>' +
+          '<p class="text-sm font-extrabold text-zinc-800 dark:text-zinc-100">مرحباً، أنا DerAi</p>' +
+          '<p class="text-[11px] text-zinc-500 px-6">اسألني عن أي شيء. مطوّر بواسطة Booder ضمن كيوني.</p>' +
+          '</div>';
+        return;
+      }
+      box.innerHTML = derAiPrivateHistory.map(function(m) {
+        const isUser = m.role === 'user';
+        if (isUser) {
+          return '<div class="flex justify-start"><div class="max-w-[85%] px-3 py-2 rounded-2xl rounded-tr-md bg-brand-800 text-white text-xs leading-relaxed whitespace-pre-wrap">' +
+            escapeHtml(m.text) + '</div></div>';
+        }
+        return '<div class="flex items-start gap-2 justify-start">' +
+          '<div class="w-7 h-7 rounded-full bg-gradient-to-br from-brand-800 to-emerald-500 text-white flex items-center justify-center shrink-0"><i class="fas fa-robot text-[10px]"></i></div>' +
+          '<div class="max-w-[85%] px-3 py-2 rounded-2xl rounded-tl-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs leading-relaxed whitespace-pre-wrap text-zinc-800 dark:text-zinc-100">' +
+          escapeHtml(m.text) + '</div></div>';
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    window.handleDerAiInputKey = function handleDerAiInputKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendDerAiPrivateMessage();
+      }
+    };
+
+    window.sendDerAiPrivateMessage = async function sendDerAiPrivateMessage() {
+      if (derAiGenerating || !currentUser) return;
+      const input = document.getElementById('derai-input');
+      const text = (input && input.value || '').trim();
+      if (!text) return;
+      if (input) input.value = '';
+      derAiPrivateHistory.push({ role: 'user', text: text, timestamp: Date.now() });
+      saveDerAiPrivateHistory();
+      renderDerAiPrivateMessages();
+      derAiGenerating = true;
+      const btn = document.getElementById('derai-send-btn');
+      if (btn) btn.disabled = true;
+      const box = document.getElementById('derai-messages');
+      if (box) {
+        box.innerHTML += '<div id="derai-typing" class="flex items-center gap-2 text-[11px] text-zinc-400"><i class="fas fa-robot"></i> جاري التفكير...</div>';
+        box.scrollTop = box.scrollHeight;
+      }
+      try {
+        const hist = derAiPrivateHistory.filter(function(m) { return m.role === 'user' || m.role === 'model'; })
+          .slice(-12)
+          .map(function(m) { return { role: m.role === 'user' ? 'user' : 'model', text: m.text }; });
+        const reply = await callDerAiGemini(hist);
+        derAiPrivateHistory.push({ role: 'model', text: reply, timestamp: Date.now() });
+        saveDerAiPrivateHistory();
+      } catch (e) {
+        let msg = 'تعذر الاتصال بـ DerAi الآن.';
+        if (e && e.message === 'NO_API_KEY') msg = 'DerAi غير مفعّل بعد من الإدارة.';
+        derAiPrivateHistory.push({ role: 'model', text: msg, timestamp: Date.now() });
+        saveDerAiPrivateHistory();
+      } finally {
+        derAiGenerating = false;
+        if (btn) btn.disabled = false;
+        renderDerAiPrivateMessages();
+      }
+    };
+
+window.openNotificationsPage = () => {
       pauseAllCutVideos();
       document.getElementById('notifications-page').classList.remove('hidden');
       renderNotificationsModal();
@@ -2447,6 +2753,11 @@
       if (entry) entry.classList.toggle('hidden', !isSystemAdmin());
       const emojiEntry = document.getElementById('admin-emojis-settings-entry');
       if (emojiEntry) emojiEntry.classList.toggle('hidden', !isSystemAdmin());
+      const deraiAdmin = document.getElementById('derai-admin-settings');
+      if (deraiAdmin) {
+        deraiAdmin.classList.toggle('hidden', !isSystemAdmin());
+        if (isSystemAdmin()) loadDerAiApiKeyIntoSettings();
+      }
       if (isSystemAdmin()) subscribeAdminReports();
     };
 
@@ -2685,11 +2996,21 @@
       const query = (atMatch[1] || '').toLowerCase();
       const followingSet = new Set(currentUser.following || []);
 
+      const deraiMatch = !query || 'derai'.includes(query) || DERAI_USERNAME.toLowerCase().includes(query);
       const pool = allUsers.filter(u =>
         u.username !== currentUser.username &&
         !isBlockedUser(u.username) &&
         (!query || u.username.toLowerCase().includes(query) || (u.displayName || '').toLowerCase().includes(query))
       );
+      // DerAi دائماً في أعلى قائمة المنشن
+      if (deraiMatch) {
+        pool.unshift({
+          username: DERAI_USERNAME,
+          displayName: DERAI_DISPLAY_NAME,
+          avatar: DERAI_AVATAR,
+          _isDerAi: true
+        });
+      }
 
       pool.sort((a, b) => {
         const aFollow = followingSet.has(a.username) ? 1 : 0;
@@ -2898,6 +3219,14 @@
 
     // ==================== حساب النظام quony ====================
     const SYSTEM_ADMIN_USERNAME = 'quony';
+    const DERAI_USERNAME = 'DerAi';
+    const DERAI_DISPLAY_NAME = 'DerAi';
+    const DERAI_AVATAR = 'https://api.dicebear.com/7.x/bottts/svg?seed=DerAi&backgroundColor=64dca4';
+    const DERAI_MODEL = 'gemini-2.0-flash';
+    let derAiApiKeyCache = '';
+    let derAiPrivateHistory = [];
+    let derAiGenerating = false;
+
     function isSystemAdmin(user = currentUser) {
       return Boolean(user && user.username === SYSTEM_ADMIN_USERNAME);
     }
@@ -5775,6 +6104,10 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       addDoc(collection(db, "chats", chatIdAtSend, "messages"), docData).then(() => {
         if (chatTypeAtSend === 'room') {
           pruneRoomMessagesTo60(chatIdAtSend).catch(() => {});
+        }
+        // منشن DerAi في الدردشة العامة/المجموعات/الخاص
+        if (payload.msgType === 'text' && payload.text && /@derai\b/i.test(payload.text)) {
+          respondDerAiInChat(chatIdAtSend, chatTypeAtSend, payload.text, currentUser).catch(() => {});
         }
       }).catch((err) => {
         console.error(err);
