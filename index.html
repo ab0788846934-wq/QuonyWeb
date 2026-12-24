@@ -235,7 +235,49 @@
       overflow: hidden;
       text-overflow: ellipsis;
       box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-      z-index: 2;
+      z-index: 20;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .collab-avatars {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    .collab-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .collab-row img {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      object-fit: cover;
+      border: 2px solid #34d399;
+      flex-shrink: 0;
+    }
+    .caption-clamp {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .caption-clamp.expanded {
+      display: block;
+      -webkit-line-clamp: unset;
+      overflow: visible;
+    }
+    .caption-more-btn {
+      color: #64DCA4;
+      font-weight: 800;
+      font-size: 11px;
+      margin-top: 2px;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
     }
     .dark .story-note-bubble {
       background: #27272a;
@@ -2466,6 +2508,30 @@
       }
       return [...found].slice(0, 20);
     }
+
+
+    function buildExpandableCaptionHtml(rawText, formatter, idPrefix) {
+      const full = (rawText || '').trim();
+      if (!full) return '';
+      const LIMIT = 120;
+      const needsClamp = full.length > LIMIT;
+      const uid = (idPrefix || 'cap') + '_' + Math.random().toString(36).slice(2, 9);
+      const formatted = typeof formatter === 'function' ? formatter(full) : escapeHtml(full);
+      if (!needsClamp) {
+        return `<p class="text-xs leading-relaxed">${formatted}</p>`;
+      }
+      return `<div class="caption-expand-wrap" data-cap-id="${uid}">
+        <div id="${uid}" class="caption-clamp text-xs leading-relaxed">${formatted}</div>
+        <button type="button" class="caption-more-btn" onclick="event.stopPropagation(); toggleCaptionExpand('${uid}', this)">المزيد ...</button>
+      </div>`;
+    }
+
+    window.toggleCaptionExpand = function toggleCaptionExpand(uid, btn) {
+      const el = document.getElementById(uid);
+      if (!el) return;
+      const open = el.classList.toggle('expanded');
+      if (btn) btn.textContent = open ? 'عرض أقل' : 'المزيد ...';
+    };
 
     function formatCutCaptionHtml(text) {
       let safe = escapeHtml(text || '');
@@ -7433,16 +7499,18 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
             <div class="absolute right-4 left-16 bottom-20 z-20">
               ${repostersLabelHtml}
               <div class="flex items-center gap-2 mb-1.5 w-fit">
-                <div class="flex items-center gap-2">
-                  <img src="${senderAvatar}" onclick="openUserProfile('${senderUsername}')" class="w-9 h-9 rounded-full object-cover border-2 border-emerald-400 cursor-pointer">
-                  <div class="min-w-0">
-                    <button type="button" onclick="openUserProfile('${senderUsername}')" class="font-extrabold text-xs drop-shadow hover:underline block truncate max-w-[140px]">${escapeHtml(senderName)}</button>
-                    ${(cut.collaborators || []).map(cu => {
-                      const cp = resolveUserProfile(cu, { username: cu });
-                      return `<button type="button" onclick="openUserProfile('${cu}')" class="font-extrabold text-xs drop-shadow hover:underline block truncate max-w-[140px] opacity-95">${escapeHtml(cp.displayName)}</button>`;
-                    }).join('')}
-                    <p class="text-[11px] text-emerald-300 drop-shadow" dir="ltr">@${escapeHtml(senderUsername)}</p>
-                  </div>
+                <div class="collab-avatars drop-shadow">
+                  <button type="button" onclick="openUserProfile('${senderUsername}')" class="collab-row">
+                    <img src="${senderAvatar}" alt="">
+                    <span class="font-extrabold text-xs truncate max-w-[130px]">${escapeHtml(senderName)}</span>
+                  </button>
+                  ${(cut.collaborators || []).map(cu => {
+                    const cp = resolveUserProfile(cu, { username: cu });
+                    return `<button type="button" onclick="openUserProfile('${cu}')" class="collab-row">
+                      <img src="${cp.avatar}" alt="">
+                      <span class="font-extrabold text-xs truncate max-w-[130px] opacity-95">${escapeHtml(cp.displayName)}</span>
+                    </button>`;
+                  }).join('')}
                 </div>
                 ${(senderUsername !== currentUser.username && !(currentUser.following || []).includes(senderUsername))
                   ? `<button data-follow-user="${senderUsername}" onclick="event.stopPropagation(); toggleFollow('${senderUsername}')" class="px-2.5 py-1 rounded-full bg-brand-700 hover:bg-brand-600 text-white text-[10px] font-extrabold shadow-md transition">متابعة</button>`
@@ -7455,7 +7523,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
                 <i class="fas fa-music text-[9px] text-emerald-300"></i>
                 <span>${escapeHtml((cut.musicName || '').trim() || 'المقطع الصوت الاصلي')}</span>
               </p>
-              ${captionText ? `<p class="text-xs text-white/95 leading-relaxed drop-shadow">${formatCutCaptionHtml(captionText)}</p>` : ''}
+              ${captionText ? `<div class="text-white/95 drop-shadow">${buildExpandableCaptionHtml(captionText, formatCutCaptionHtml, 'cutcap')}</div>` : ''}
             </div>
           </div>
         `;
@@ -7912,7 +7980,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
               </div>
               ${(isOwner || isSystemAdmin()) ? `<button onclick="deletePostItem('${p.id}')" class="text-zinc-400 hover:text-red-500 text-xs px-1.5 py-0.5" title="حذف المنشور"><i class="fas fa-trash"></i></button>` : ''}
             </div>
-            ${p.caption ? `<p class="text-xs leading-relaxed">${formatMentionsHtml(p.caption)}</p>` : ''}
+            ${p.caption ? buildExpandableCaptionHtml(p.caption, formatMentionsHtml, 'postcap') : ''}
             ${media}
             <div class="pt-1.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center gap-4 text-[11px]">
               <button onclick="toggleLikePost('${p.id}')" class="flex items-center gap-1 ${liked ? 'text-red-500 font-bold' : 'text-zinc-500'}">
@@ -7940,11 +8008,12 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       if (!bar) return;
       const myNote = (allStoryNotes || []).find(n => n.authorUsername === currentUser?.username);
       const addBtn = `
-        <div class="flex flex-col items-center shrink-0 space-y-1">
-          <button onclick="openStoryOrNoteChooser()" class="w-12 h-12 rounded-full bg-brand-900 text-emerald-300 border-2 border-dashed border-emerald-500 flex items-center justify-center text-sm relative">
-            <i class="fas fa-plus"></i>
-            ${myNote ? `<span class="story-note-bubble" onclick="event.stopPropagation(); openStoryNoteView('${myNote.id}')">${escapeHtml((myNote.text || '').slice(0, 18))}${(myNote.text || '').length > 18 ? '…' : ''}</span>` : ''}
-          </button>
+        <div class="flex flex-col items-center shrink-0 space-y-1 relative">
+          <div class="w-12 h-12 rounded-full bg-brand-900 text-emerald-300 border-2 border-dashed border-emerald-500 flex items-center justify-center text-sm relative">
+            <button type="button" onclick="openStoryOrNoteChooser()" class="absolute inset-0 z-[1] rounded-full" aria-label="قصتك"></button>
+            <i class="fas fa-plus relative z-0 pointer-events-none"></i>
+            ${myNote ? `<button type="button" class="story-note-bubble" onclick="event.preventDefault();event.stopPropagation();openStoryNoteView('${myNote.id}')">${escapeHtml((myNote.text || '').slice(0, 18))}${(myNote.text || '').length > 18 ? '…' : ''}</button>` : ''}
+          </div>
           <span class="text-[10px] font-bold">قصتك</span>
         </div>
       `;
@@ -7957,29 +8026,30 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         const sp = resolveUserProfile(s.authorUsername, s);
         const note = (allStoryNotes || []).find(n => n.authorUsername === s.authorUsername);
         const noteHtml = note
-          ? `<span class="story-note-bubble" onclick="event.stopPropagation(); openStoryNoteView('${note.id}')">${escapeHtml((note.text || '').slice(0, 18))}${(note.text || '').length > 18 ? '…' : ''}</span>`
+          ? `<button type="button" class="story-note-bubble" onclick="event.preventDefault();event.stopPropagation();openStoryNoteView('${note.id}')">${escapeHtml((note.text || '').slice(0, 18))}${(note.text || '').length > 18 ? '…' : ''}</button>`
           : '';
         return `
-        <button onclick="viewStory('${s.id}')" class="flex flex-col items-center shrink-0 space-y-1 relative">
+        <div class="flex flex-col items-center shrink-0 space-y-1 relative">
           <div class="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-brand-800 to-emerald-400 relative">
-            <img src="${sp.avatar}" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900">
+            <button type="button" onclick="viewStory('${s.id}')" class="absolute inset-0 z-[1] rounded-full" aria-label="قصة"></button>
+            <img src="${sp.avatar}" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900 pointer-events-none">
             ${noteHtml}
           </div>
           <span class="text-[10px] font-bold max-w-[54px] truncate">${escapeHtml(sp.displayName)}</span>
-        </button>
+        </div>
       `;
       }).join('');
 
       const noteOnlyItems = noteOnly.map(n => {
         const sp = resolveUserProfile(n.authorUsername, n);
         return `
-        <button onclick="openStoryNoteView('${n.id}')" class="flex flex-col items-center shrink-0 space-y-1 relative">
-          <div class="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-zinc-400 to-brand-700 relative">
-            <img src="${sp.avatar}" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900">
-            <span class="story-note-bubble">${escapeHtml((n.text || '').slice(0, 18))}${(n.text || '').length > 18 ? '…' : ''}</span>
+        <div class="flex flex-col items-center shrink-0 space-y-1 relative">
+          <div class="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-zinc-400 to-brand-700 relative cursor-pointer" onclick="openStoryNoteView('${n.id}')">
+            <img src="${sp.avatar}" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900 pointer-events-none">
+            <button type="button" class="story-note-bubble" onclick="event.preventDefault();event.stopPropagation();openStoryNoteView('${n.id}')">${escapeHtml((n.text || '').slice(0, 18))}${(n.text || '').length > 18 ? '…' : ''}</button>
           </div>
           <span class="text-[10px] font-bold max-w-[54px] truncate">${escapeHtml(sp.displayName)}</span>
-        </button>
+        </div>
       `;
       }).join('');
 
