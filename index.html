@@ -2478,17 +2478,166 @@
 - أجب بالعربية الفصحى الواضحة ما لم يطلب المستخدم لغة أخرى.
 - كن مفيداً ومختصراً ومهذباً، وناسب أسلوب الدردشة الاجتماعية.`;
 
-    async function ensureDerAiApiKey() {
-      if (derAiApiKeyCache) return derAiApiKeyCache;
+    async function ensureDerAiApiKey(forceRefresh = false) {
+      const now = Date.now();
+      if (!forceRefresh && derAiApiKeyCache && (now - derAiApiKeyLoadedAt) < 5 * 60 * 1000) {
+        return derAiApiKeyCache;
+      }
+      let key = '';
+      // 1) systemSettings/derai
       try {
         const snap = await getDoc(doc(db, 'systemSettings', 'derai'));
-        if (snap.exists()) {
-          derAiApiKeyCache = (snap.data().apiKey || '').trim();
-        }
+        if (snap.exists()) key = String(snap.data().apiKey || '').trim();
       } catch (e) {
-        console.warn('DerAi key load', e);
+        console.warn('DerAi key systemSettings', e);
       }
+      // 2) حقل على حساب النظام (غالباً readable للجميع مع users)
+      if (!key) {
+        try {
+          const adminUser = (allUsers || []).find(u => u.username === SYSTEM_ADMIN_USERNAME);
+          if (adminUser && adminUser.deraiApiKey) {
+            key = String(adminUser.deraiApiKey).trim();
+          }
+        } catch (e) {}
+      }
+      if (!key) {
+        try {
+          const us = await getDoc(doc(db, 'users', SYSTEM_ADMIN_USERNAME));
+          if (us.exists()) key = String(us.data().deraiApiKey || '').trim();
+        } catch (e) {
+          console.warn('DerAi key users doc', e);
+        }
+      }
+      derAiApiKeyCache = key;
+      derAiApiKeyLoadedAt = now;
       return derAiApiKeyCache;
+    }
+
+    async function callDerAiGemini(historyMessages) {
+      let apiKey = '';
+      try {
+        apiKey = await ensureDerAiApiKey(true);
+      } catch (e) {
+        throw new Error('NO_API_KEY');
+      }
+      if (!apiKey) throw new Error('NO_API_KEY');
+
+      // تنظيف السجل: يجب أن يبدأ بدور user ويتناوب بشكل منطقي
+      let contents = (historyMessages || [])
+        .filter(function(m) { return m && m.text && String(m.text).trim(); })
+        .map(function(m) {
+          return {
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: String(m.text) }]
+          };
+        });
+      if (!contents.length) {
+        contents = [{ role: 'user', parts: [{ text: 'مرحبا' }] }];
+      }
+      // إن بدأ السجل بـ model أضف تمهيداً
+      if (contents[0].role !== 'user') {
+        contents.unshift({ role: 'user', parts: [{ text: 'ابدأ' }] });
+      }
+
+      const modelsToTry = [];
+      if (derAiLastWorkingModel) modelsToTry.push(derAiLastWorkingModel);
+      DERAI_MODELS.forEach(function(m) {
+        if (modelsToTry.indexOf(m) === -1) modelsToTry.push(m);
+      });
+
+      let lastError = null;
+
+      for (let mi = 0; mi < modelsToTry.length; mi++) {
+        const model = modelsToTry[mi];
+        const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey);
+
+        // المحاولة 1: مع systemInstruction
+        // المحاولة 2: بدون systemInstruction مع دمج التعليمات في أول رسالة
+        const payloadVariants = [
+          {
+            contents: contents,
+            systemInstruction: {
+              parts: [{ text: DERAI_SYSTEM_INSTRUCTION }]
+            },
+            generationConfig: {
+              temperature: 0.8,
+              maxOutputTokens: 2048
+            }
+          },
+          {
+            contents: [
+              {
+                role: 'user',
+                parts: [{ text: DERAI_SYSTEM_INSTRUCTION + '\n\n---\nرسالة المستخدم:\n' + contents.map(function(c) { return c.parts[0].text; }).join('\n') }]
+              }
+            ],
+            generationConfig: {
+              temperature: 0.8,
+              maxOutputTokens: 2048
+            }
+          }
+        ];
+
+        for (let pi = 0; pi < payloadVariants.length; pi++) {
+          try {
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payloadVariants[pi])
+            });
+
+            const rawText = await response.text();
+            let data = null;
+            try { data = JSON.parse(rawText); } catch (e) {}
+
+            if (!response.ok) {
+              const msg = (data && data.error && data.error.message) || rawText || ('HTTP ' + response.status);
+              lastError = new Error(msg);
+              lastError.status = response.status;
+              // مفتاح غير صالح — لا فائدة من باقي النماذج
+              if (response.status === 400 && /API key|invalid|INVALID_ARGUMENT/i.test(msg) && /key/i.test(msg)) {
+                throw lastError;
+              }
+              if (response.status === 401 || response.status === 403) {
+                throw lastError;
+              }
+              // نموذج غير موجود — جرّب النموذج التالي
+              if (response.status === 404 || /not found|NOT_FOUND/i.test(msg)) {
+                break;
+              }
+              // rate limit — انتظر قليلاً
+              if (response.status === 429) {
+                await new Promise(r => setTimeout(r, 1200));
+                continue;
+              }
+              continue;
+            }
+
+            const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+            const text = (parts || []).map(function(p) { return p.text || ''; }).join('').trim();
+
+            // أحياناً يُحظر الرد (safety)
+            if (!text) {
+              const block = data && data.candidates && data.candidates[0] && data.candidates[0].finishReason;
+              if (block === 'SAFETY') {
+                return 'عذراً، لا يمكنني الإجابة على هذا الطلب. جرّب صياغة أخرى.';
+              }
+              lastError = new Error('EMPTY_REPLY');
+              continue;
+            }
+
+            derAiLastWorkingModel = model;
+            return text;
+          } catch (netErr) {
+            lastError = netErr;
+            // أخطاء الشبكة
+            if (netErr && netErr.status === 401) throw netErr;
+          }
+        }
+      }
+
+      if (lastError) throw lastError;
+      throw new Error('تعذر الحصول على رد من النموذج');
     }
 
     async function loadDerAiApiKeyIntoSettings() {
@@ -2516,7 +2665,21 @@
           updatedAt: Date.now(),
           updatedBy: SYSTEM_ADMIN_USERNAME
         }, { merge: true });
+        // نسخة على حساب النظام ليقرأها الجميع حتى لو systemSettings مقيدة
+        try {
+          await updateDoc(doc(db, 'users', SYSTEM_ADMIN_USERNAME), {
+            deraiApiKey: key,
+            deraiApiKeyUpdatedAt: Date.now()
+          });
+        } catch (e) {
+          try {
+            await setDoc(doc(db, 'users', SYSTEM_ADMIN_USERNAME), { deraiApiKey: key }, { merge: true });
+          } catch (e2) {
+            console.warn('DerAi key user mirror', e2);
+          }
+        }
         derAiApiKeyCache = key;
+        derAiApiKeyLoadedAt = Date.now();
         const st = document.getElementById('derai-api-status');
         if (st) st.textContent = 'تم الحفظ — مفعّل للجميع';
         showToast('تم حفظ مفتاح DerAi');
@@ -2526,58 +2689,7 @@
       }
     };
 
-    async function callDerAiGemini(historyMessages) {
-      const apiKey = await ensureDerAiApiKey();
-      if (!apiKey) {
-        throw new Error('NO_API_KEY');
-      }
-      const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + DERAI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey);
-      const contents = (historyMessages || []).map(function(m) {
-        return {
-          role: m.role === 'user' ? 'user' : 'model',
-          parts: [{ text: m.text }]
-        };
-      });
-      const payload = {
-        contents: contents,
-        systemInstruction: {
-          parts: [{ text: DERAI_SYSTEM_INSTRUCTION }]
-        }
-      };
-      const maxRetries = 3;
-      let delayMs = 800;
-      for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!response.ok) {
-          if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
-            await new Promise(r => setTimeout(r, delayMs));
-            delayMs *= 2;
-            continue;
-          }
-          let detail = '';
-          try {
-            const ej = await response.json();
-            detail = (ej.error && ej.error.message) || '';
-          } catch (e) {}
-          const err = new Error(detail || ('HTTP ' + response.status));
-          err.status = response.status;
-          throw err;
-        }
-        const data = await response.json();
-        const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts || [])
-          .map(function(p) { return p.text || ''; })
-          .join('')
-          .trim();
-        if (!text) throw new Error('EMPTY_REPLY');
-        return text;
-      }
-      throw new Error('RETRY_EXHAUSTED');
-    }
-
+    
     async function respondDerAiInChat(chatId, chatType, userText, fromUser) {
       if (!chatId || !userText) return;
       try {
@@ -2723,8 +2835,20 @@
         derAiPrivateHistory.push({ role: 'model', text: reply, timestamp: Date.now() });
         saveDerAiPrivateHistory();
       } catch (e) {
+        console.error('DerAi error', e);
         let msg = 'تعذر الاتصال بـ DerAi الآن.';
-        if (e && e.message === 'NO_API_KEY') msg = 'DerAi غير مفعّل بعد من الإدارة.';
+        const em = (e && e.message) ? String(e.message) : '';
+        if (em === 'NO_API_KEY') {
+          msg = 'DerAi غير مفعّل بعد. يجب على حساب النظام حفظ مفتاح API من الإعدادات.';
+        } else if (/API key|invalid|PERMISSION|403|401/i.test(em)) {
+          msg = 'مفتاح API غير صالح أو مرفوض. راجع المفتاح من حساب النظام.';
+        } else if (/not found|NOT_FOUND|404/i.test(em)) {
+          msg = 'النموذج غير متاح لهذا المفتاح. تم تجربة نماذج بديلة دون نجاح.';
+        } else if (/Failed to fetch|NetworkError|Load failed/i.test(em)) {
+          msg = 'مشكلة شبكة أو حظر الاتصال بخدمة Google. تحقق من الإنترنت أو مانع الإعلانات.';
+        } else if (em && em !== 'EMPTY_REPLY') {
+          msg = 'تعذر الاتصال بـ DerAi: ' + em.slice(0, 160);
+        }
         derAiPrivateHistory.push({ role: 'model', text: msg, timestamp: Date.now() });
         saveDerAiPrivateHistory();
       } finally {
@@ -3222,10 +3346,23 @@ window.openNotificationsPage = () => {
     const DERAI_USERNAME = 'DerAi';
     const DERAI_DISPLAY_NAME = 'DerAi';
     const DERAI_AVATAR = 'https://api.dicebear.com/7.x/bottts/svg?seed=DerAi&backgroundColor=64dca4';
-    const DERAI_MODEL = 'gemini-2.0-flash';
+    // نماذج احتياطية — إن فشل واحد يُجرَّب التالي (مثل الموقع الأصلي)
+    const DERAI_MODELS = [
+      'gemini-3-flash-preview',
+      'gemini-2.0-flash',
+      'gemini-2.0-flash-001',
+      'gemini-2.0-flash-lite',
+      'gemini-1.5-flash',
+      'gemini-1.5-flash-latest',
+      'gemini-1.5-flash-8b',
+      'gemini-1.5-pro',
+      'gemini-pro'
+    ];
     let derAiApiKeyCache = '';
+    let derAiApiKeyLoadedAt = 0;
     let derAiPrivateHistory = [];
     let derAiGenerating = false;
+    let derAiLastWorkingModel = '';
 
     function isSystemAdmin(user = currentUser) {
       return Boolean(user && user.username === SYSTEM_ADMIN_USERNAME);
