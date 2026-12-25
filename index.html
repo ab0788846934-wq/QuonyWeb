@@ -219,25 +219,41 @@
     }
     .story-note-bubble {
       position: absolute;
-      bottom: -2px;
+      bottom: -6px;
       left: 50%;
       transform: translateX(-50%);
-      max-width: 72px;
+      max-width: 76px;
       background: #fff;
       color: #18181b;
       border: 1px solid #e4e4e7;
       border-radius: 10px;
-      padding: 2px 6px;
+      padding: 3px 7px;
       font-size: 9px;
       font-weight: 800;
       line-height: 1.2;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-      z-index: 20;
-      pointer-events: auto;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      z-index: 40;
+      pointer-events: auto !important;
       cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .story-ring-wrap {
+      position: relative;
+      width: 3.25rem;
+      height: 3.25rem;
+      flex-shrink: 0;
+    }
+    .story-ring-wrap .story-main-hit {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: 999px;
+    }
+    .story-ring-wrap .story-note-bubble {
+      z-index: 40;
     }
     .collab-avatars {
       display: flex;
@@ -1458,7 +1474,10 @@
               <p class="text-[10px] text-zinc-400">ملاحظة • 24 ساعة</p>
             </div>
           </div>
-          <button onclick="closeModal('story-note-view-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px] shrink-0"><i class="fas fa-times"></i></button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" id="story-note-delete-btn" onclick="deleteMyStoryNote()" class="hidden px-2 py-1 rounded-lg bg-red-500/10 text-red-600 text-[10px] font-extrabold">حذف</button>
+            <button onclick="closeModal('story-note-view-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
+          </div>
         </div>
         <p id="story-note-view-text" class="text-sm leading-relaxed text-zinc-800 dark:text-zinc-100"></p>
         <div id="story-note-view-music" class="hidden"></div>
@@ -3120,21 +3139,13 @@ window.openNotificationsPage = () => {
       const query = (atMatch[1] || '').toLowerCase();
       const followingSet = new Set(currentUser.following || []);
 
-      const deraiMatch = !query || 'derai'.includes(query) || DERAI_USERNAME.toLowerCase().includes(query);
+      const deraiMatch = !query || DERAI_USERNAME.toLowerCase().startsWith(query) || 'derai'.startsWith(query) || DERAI_DISPLAY_NAME.toLowerCase().startsWith(query);
       const pool = allUsers.filter(u =>
         u.username !== currentUser.username &&
+        u.username !== DERAI_USERNAME &&
         !isBlockedUser(u.username) &&
         (!query || u.username.toLowerCase().includes(query) || (u.displayName || '').toLowerCase().includes(query))
       );
-      // DerAi دائماً في أعلى قائمة المنشن
-      if (deraiMatch) {
-        pool.unshift({
-          username: DERAI_USERNAME,
-          displayName: DERAI_DISPLAY_NAME,
-          avatar: DERAI_AVATAR,
-          _isDerAi: true
-        });
-      }
 
       pool.sort((a, b) => {
         const aFollow = followingSet.has(a.username) ? 1 : 0;
@@ -3142,7 +3153,20 @@ window.openNotificationsPage = () => {
         return bFollow - aFollow;
       });
 
-      const suggestions = pool.slice(0, 6);
+      // DerAi مثبت دائماً في أول القائمة عند الجميع
+      const suggestions = [];
+      if (deraiMatch) {
+        suggestions.push({
+          username: DERAI_USERNAME,
+          displayName: DERAI_DISPLAY_NAME,
+          avatar: DERAI_AVATAR,
+          _isDerAi: true
+        });
+      }
+      for (const u of pool) {
+        if (suggestions.length >= 6) break;
+        suggestions.push(u);
+      }
       if (!suggestions.length) {
         box.classList.add('hidden');
         return;
@@ -3345,7 +3369,7 @@ window.openNotificationsPage = () => {
     const SYSTEM_ADMIN_USERNAME = 'quony';
     const DERAI_USERNAME = 'DerAi';
     const DERAI_DISPLAY_NAME = 'DerAi';
-    const DERAI_AVATAR = 'https://api.dicebear.com/7.x/bottts/svg?seed=DerAi&backgroundColor=64dca4';
+    const DERAI_AVATAR = 'https://api.dicebear.com/9.x/bottts-neutral/svg?seed=DerAiQuony&backgroundColor=10b981,064e3b&radius=50';
     // نماذج احتياطية — إن فشل واحد يُجرَّب التالي (مثل الموقع الأصلي)
     const DERAI_MODELS = [
       'gemini-3-flash-preview',
@@ -5153,15 +5177,28 @@ window.openNotificationsPage = () => {
 
       appUnsubscribers.push(onSnapshot(collection(db, "storyNotes"), (snap) => {
         const now = Date.now();
+        const followingSet = new Set([...(currentUser?.following || []), currentUser?.username]);
         const list = [];
         snap.forEach(d => {
           const data = { id: d.id, ...d.data() };
-          if (now - (data.createdAt || 0) < 24 * 60 * 60 * 1000 && !isBlockedUser(data.authorUsername)) {
+          if (
+            now - (data.createdAt || 0) < 24 * 60 * 60 * 1000 &&
+            !isBlockedUser(data.authorUsername) &&
+            followingSet.has(data.authorUsername)
+          ) {
             list.push(data);
           }
         });
         allStoryNotes = list;
         try { renderStoriesBar(); } catch (e) {}
+        try {
+          if (activeStoryNoteId && document.getElementById('story-note-view-modal') &&
+              !document.getElementById('story-note-view-modal').classList.contains('hidden')) {
+            const still = list.find(n => n.id === activeStoryNoteId);
+            if (still) openStoryNoteView(activeStoryNoteId);
+            else closeModal('story-note-view-modal');
+          }
+        } catch (e) {}
       }));
 
 appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
@@ -6809,6 +6846,11 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       document.getElementById('story-note-view-avatar').src = sp.avatar;
       document.getElementById('story-note-view-name').textContent = sp.displayName;
       document.getElementById('story-note-view-text').textContent = n.text || '';
+      const delBtn = document.getElementById('story-note-delete-btn');
+      if (delBtn) {
+        const canDelete = currentUser && (n.authorUsername === currentUser.username || isSystemAdmin());
+        delBtn.classList.toggle('hidden', !canDelete);
+      }
 
       const musicBox = document.getElementById('story-note-view-music');
       if (n.mediaUrl) {
@@ -8477,54 +8519,78 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       const bar = document.getElementById('stories-bar');
       if (!bar) return;
       const myNote = (allStoryNotes || []).find(n => n.authorUsername === currentUser?.username);
+
+      const noteBubble = (note) => {
+        if (!note) return '';
+        const t = escapeHtml((note.text || '').slice(0, 18)) + ((note.text || '').length > 18 ? '…' : '');
+        return `<button type="button" class="story-note-bubble" data-note-id="${note.id}">${t}</button>`;
+      };
+
       const addBtn = `
-        <div class="flex flex-col items-center shrink-0 space-y-1 relative">
-          <div class="w-12 h-12 rounded-full bg-brand-900 text-emerald-300 border-2 border-dashed border-emerald-500 flex items-center justify-center text-sm relative">
-            <button type="button" onclick="openStoryOrNoteChooser()" class="absolute inset-0 z-[1] rounded-full" aria-label="قصتك"></button>
-            <i class="fas fa-plus relative z-0 pointer-events-none"></i>
-            ${myNote ? `<button type="button" class="story-note-bubble" onclick="event.preventDefault();event.stopPropagation();openStoryNoteView('${myNote.id}')">${escapeHtml((myNote.text || '').slice(0, 18))}${(myNote.text || '').length > 18 ? '…' : ''}</button>` : ''}
+        <div class="flex flex-col items-center shrink-0 space-y-1" style="padding-bottom:10px">
+          <div class="story-ring-wrap">
+            <button type="button" class="story-main-hit w-12 h-12 rounded-full bg-brand-900 text-emerald-300 border-2 border-dashed border-emerald-500 flex items-center justify-center text-sm" data-action="add-story">
+              <i class="fas fa-plus pointer-events-none"></i>
+            </button>
+            ${noteBubble(myNote)}
           </div>
           <span class="text-[10px] font-bold">قصتك</span>
         </div>
       `;
 
-      // ملاحظات الآخرين بدون قصة
       const storyAuthors = new Set((allStories || []).map(s => s.authorUsername));
       const noteOnly = (allStoryNotes || []).filter(n => n.authorUsername !== currentUser?.username && !storyAuthors.has(n.authorUsername));
 
       const items = allStories.map(s => {
         const sp = resolveUserProfile(s.authorUsername, s);
         const note = (allStoryNotes || []).find(n => n.authorUsername === s.authorUsername);
-        const noteHtml = note
-          ? `<button type="button" class="story-note-bubble" onclick="event.preventDefault();event.stopPropagation();openStoryNoteView('${note.id}')">${escapeHtml((note.text || '').slice(0, 18))}${(note.text || '').length > 18 ? '…' : ''}</button>`
-          : '';
         return `
-        <div class="flex flex-col items-center shrink-0 space-y-1 relative">
-          <div class="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-brand-800 to-emerald-400 relative">
-            <button type="button" onclick="viewStory('${s.id}')" class="absolute inset-0 z-[1] rounded-full" aria-label="قصة"></button>
-            <img src="${sp.avatar}" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900 pointer-events-none">
-            ${noteHtml}
+        <div class="flex flex-col items-center shrink-0 space-y-1" style="padding-bottom:10px">
+          <div class="story-ring-wrap">
+            <button type="button" class="story-main-hit w-full h-full rounded-full p-0.5 bg-gradient-to-tr from-brand-800 to-emerald-400" data-action="view-story" data-story-id="${s.id}">
+              <img src="${sp.avatar}" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900 pointer-events-none">
+            </button>
+            ${noteBubble(note)}
           </div>
           <span class="text-[10px] font-bold max-w-[54px] truncate">${escapeHtml(sp.displayName)}</span>
-        </div>
-      `;
+        </div>`;
       }).join('');
 
       const noteOnlyItems = noteOnly.map(n => {
         const sp = resolveUserProfile(n.authorUsername, n);
         return `
-        <div class="flex flex-col items-center shrink-0 space-y-1 relative">
-          <div class="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-zinc-400 to-brand-700 relative cursor-pointer" onclick="openStoryNoteView('${n.id}')">
-            <img src="${sp.avatar}" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900 pointer-events-none">
-            <button type="button" class="story-note-bubble" onclick="event.preventDefault();event.stopPropagation();openStoryNoteView('${n.id}')">${escapeHtml((n.text || '').slice(0, 18))}${(n.text || '').length > 18 ? '…' : ''}</button>
+        <div class="flex flex-col items-center shrink-0 space-y-1" style="padding-bottom:10px">
+          <div class="story-ring-wrap">
+            <button type="button" class="story-main-hit w-full h-full rounded-full p-0.5 bg-gradient-to-tr from-zinc-400 to-brand-700" data-action="view-note" data-note-id="${n.id}">
+              <img src="${sp.avatar}" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900 pointer-events-none">
+            </button>
+            ${noteBubble(n)}
           </div>
           <span class="text-[10px] font-bold max-w-[54px] truncate">${escapeHtml(sp.displayName)}</span>
-        </div>
-      `;
+        </div>`;
       }).join('');
 
       bar.innerHTML = addBtn + items + noteOnlyItems;
+
+      // تفويض أحداث: الملاحظة أولاً ثم القصة
+      bar.onclick = function(ev) {
+        const noteEl = ev.target.closest('[data-note-id]');
+        if (noteEl && noteEl.classList.contains('story-note-bubble')) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const nid = noteEl.getAttribute('data-note-id');
+          if (nid) openStoryNoteView(nid);
+          return;
+        }
+        const hit = ev.target.closest('[data-action]');
+        if (!hit) return;
+        const action = hit.getAttribute('data-action');
+        if (action === 'add-story') openStoryOrNoteChooser();
+        else if (action === 'view-story') viewStory(hit.getAttribute('data-story-id'));
+        else if (action === 'view-note') openStoryNoteView(hit.getAttribute('data-note-id'));
+      };
     }
+
 
     function renderStoryViewerDetails(story) {
       if (!story || !currentUser) return;
