@@ -295,6 +295,43 @@
       padding: 0;
       cursor: pointer;
     }
+    .derai-msg {
+      line-height: 1.75;
+    }
+    .derai-msg .derai-w {
+      opacity: 0;
+      display: inline;
+      animation: deraiWordIn 0.28s ease forwards;
+    }
+    @keyframes deraiWordIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .derai-msg .derai-bold {
+      color: #059669;
+      font-weight: 800;
+    }
+    .dark .derai-msg .derai-bold {
+      color: #6ee7b7;
+    }
+    .derai-msg .derai-hl {
+      color: #0d9488;
+      font-weight: 700;
+      background: rgba(100, 220, 164, 0.15);
+      padding: 0 3px;
+      border-radius: 4px;
+    }
+    .derai-msg .derai-tip {
+      color: #d97706;
+      font-weight: 700;
+    }
+    .dark .derai-msg .derai-tip {
+      color: #fbbf24;
+    }
+    .derai-msg .derai-icon {
+      margin-inline: 2px;
+    }
+
     .dark .story-note-bubble {
       background: #27272a;
       color: #fafafa;
@@ -1095,6 +1132,12 @@
           </label>
         </div>
 
+        
+        <div id="derai-return-admin" class="hidden p-3 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+          <p class="text-[11px] font-extrabold text-amber-800 dark:text-amber-200 mb-2">أنت الآن على حساب DerAi</p>
+          <button type="button" onclick="returnToAdminFromDerAi()" class="w-full py-2 rounded-xl bg-amber-600 text-white text-[11px] font-extrabold">الرجوع لحساب النظام</button>
+        </div>
+
         <div id="derai-admin-settings" class="hidden space-y-2 p-3 rounded-2xl bg-white dark:bg-zinc-900 border border-brand-700/30">
           <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 flex items-center gap-1">
             <i class="fas fa-robot text-[10px]"></i> DerAi • إعدادات حساب النظام
@@ -1110,6 +1153,8 @@
               <input type="file" id="derai-avatar-file" accept="image/*" class="flex-1 text-[10px]">
             </div>
             <button type="button" onclick="uploadDerAiAvatar()" class="w-full py-2 rounded-xl bg-zinc-800 dark:bg-zinc-700 text-white text-[11px] font-extrabold">رفع صورة DerAi</button>
+            <button type="button" onclick="enterDerAiAccount()" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold">دخول حساب DerAi</button>
+            <p class="text-[9px] text-zinc-400">يحوّلك لجلسة DerAi (لحساب النظام فقط). يمكنك الرجوع من الإعدادات.</p>
           </div>
         </div>
 
@@ -2542,11 +2587,19 @@
     // ==================== صفحات الإشعارات والإعدادات الكاملة ====================
     
     // ==================== DerAi — مساعد كيوني الذكي ====================
-    const DERAI_SYSTEM_INSTRUCTION = `أنت DerAi، المساعد الذكي الرسمي داخل تطبيق كيوني (Quony).
-- طوّرك المطوّر Booder. إذا سُئلت عن المطور أو من برمجك أو من صنع الموقع/التطبيق، أجب دائماً أن التطوير بواسطة Booder.
-- لا تذكر أبداً مفاتيح API أو كيفية إعدادها أو وجود مفتاح أو Google أو Gemini أو أي تفاصيل تقنية عن الربط. إذا سُئلت عن المفتاح أو الـ API قل بأدب أنك لا تستطيع مشاركة معلومات داخلية عن التشغيل.
-- أجب بالعربية الفصحى الواضحة ما لم يطلب المستخدم لغة أخرى.
-- كن مفيداً ومختصراً ومهذباً، وناسب أسلوب الدردشة الاجتماعية.`;
+    const DERAI_SYSTEM_INSTRUCTION = `أنت DerAi، المساعد الذكي داخل تطبيق كيوني (Quony).
+أسلوبك:
+- احكي بلهجة عامية عربية خفيفة ومرحة (مثل: هلا، يلا، تمام، شو رأيك) مع إيموجي معبّر بشكل طبيعي 😊✨
+- ردودك قصيرة إلى متوسطة، واضحة، ومفيدة. لا تطوّل بدون داعي.
+- استخدم إيموجي وأيقونات نصية للتنظيم مثل: ✅ 💡 🔥 📌 ⚠️ ✨
+- للنقاط المهمة ضعها بين نجمتين هكذا: **هذا مهم**
+- لا تمدح نفسك ولا تقول عن حالك إنك لطيف أو ذكي أو أفضل مساعد أو جاهز دائماً. لا تقدّم نفسك بعبارات تسويقية.
+- لما ينادوك مباشرة، جاوب على السؤال فوراً بدون مقدمات طويلة عن شخصيتك.
+- إذا سألوا عن المطوّر أو من برمجك أو من صنع كيوني: التطوير بواسطة Booder فقط.
+- ممنوع تماماً ذكر مفاتيح API أو Google أو Gemini أو أي تفاصيل تشغيل داخلية. إذا سُئلت قل إنك ما بتقدر تشارك معلومات داخلية.
+- لا تخترع ميزات غير موجودة في كيوني.`;
+
+    const DERAI_MAINTENANCE_MSG = 'حاليا انا بصيانة 🙂‍↔️✨ رح ارجع ارد قريباً 🥲';
 
     async function ensureDerAiApiKey(forceRefresh = false) {
       const now = Date.now();
@@ -2787,6 +2840,72 @@
         showToast('تعذر رفع الصورة');
       }
     };
+    window.enterDerAiAccount = async function enterDerAiAccount() {
+      if (!isSystemAdmin()) {
+        showToast('متاح لحساب النظام فقط');
+        return;
+      }
+      try {
+        await loadDerAiAvatar();
+        const deraiUser = {
+          username: DERAI_USERNAME,
+          displayName: DERAI_DISPLAY_NAME,
+          avatar: DERAI_AVATAR,
+          bio: 'مساعد كيوني الذكي ✨',
+          email: '',
+          following: [],
+          followers: [],
+          isDerAiAccount: true,
+          verified: true
+        };
+        // حفظ/تحديث وثيقة الحساب
+        await setDoc(doc(db, 'users', DERAI_USERNAME), {
+          username: DERAI_USERNAME,
+          displayName: DERAI_DISPLAY_NAME,
+          avatar: DERAI_AVATAR,
+          bio: 'مساعد كيوني الذكي ✨',
+          isDerAiAccount: true,
+          verified: true,
+          updatedAt: Date.now()
+        }, { merge: true });
+
+        // احتفظ بحساب النظام للرجوع
+        try {
+          localStorage.setItem('quony_admin_backup', JSON.stringify(currentUser));
+        } catch (e) {}
+
+        saveAccountLocally(deraiUser);
+        loginSuccess(deraiUser);
+        showToast('تم الدخول كـ DerAi');
+        try { closeSettingsPage(); } catch (e) {}
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر دخول حساب DerAi');
+      }
+    };
+
+    window.returnToAdminFromDerAi = async function returnToAdminFromDerAi() {
+      try {
+        const raw = localStorage.getItem('quony_admin_backup');
+        if (!raw) {
+          showToast('لا توجد جلسة نظام محفوظة');
+          return;
+        }
+        const adminUser = JSON.parse(raw);
+        if (!adminUser || adminUser.username !== SYSTEM_ADMIN_USERNAME) {
+          showToast('جلسة النظام غير صالحة');
+          return;
+        }
+        localStorage.removeItem('quony_admin_backup');
+        saveAccountLocally(adminUser);
+        loginSuccess(adminUser);
+        showToast('رجعت لحساب النظام');
+      } catch (e) {
+        showToast('تعذر الرجوع');
+      }
+    };
+
+
 
     window.saveDerAiApiKey = async function saveDerAiApiKey() {
       if (!isSystemAdmin()) {
@@ -2845,16 +2964,12 @@
           createdAt: Date.now(),
           clientCreatedAt: Date.now()
         });
-        const prompt = 'المستخدم @' + (fromUser && fromUser.username || 'user') + ' قال في دردشة كيوني:\n' + userText + '\n\nأجب باختصار ومباشرة كمساعد الدردشة أمام الجميع.';
+        const prompt = 'رسالة من @' + (fromUser && fromUser.username || 'user') + ' في دردشة عامة:\n' + userText + '\n\nجاوب مباشرة على المطلوب بلهجة عامية خفيفة ومرح مع إيموجي. بدون تقديم نفسك أو مدح ذاتي.';
         let reply;
         try {
           reply = await callDerAiGemini([{ role: 'user', text: prompt }]);
         } catch (e) {
-          if (e && e.message === 'NO_API_KEY') {
-            reply = 'DerAi غير مفعّل حالياً. يرجى المحاولة لاحقاً.';
-          } else {
-            reply = 'عذراً، تعذر الرد الآن. حاول مرة أخرى بعد قليل.';
-          }
+          reply = DERAI_MAINTENANCE_MSG;
         }
         try { await deleteDoc(doc(db, 'chats', chatId, 'messages', typingRef.id)); } catch (e) {}
         await addDoc(collection(db, 'chats', chatId, 'messages'), {
@@ -2937,9 +3052,9 @@
             escapeHtml(m.text) + '</div></div>';
         }
         return '<div class="flex items-start gap-2 justify-start">' +
-          '<div class="w-7 h-7 rounded-full bg-gradient-to-br from-brand-800 to-emerald-500 text-white flex items-center justify-center shrink-0"><i class="fas fa-robot text-[10px]"></i></div>' +
-          '<div class="max-w-[85%] px-3 py-2 rounded-2xl rounded-tl-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs leading-relaxed whitespace-pre-wrap text-zinc-800 dark:text-zinc-100">' +
-          escapeHtml(m.text) + '</div></div>';
+          '<img src="' + DERAI_AVATAR + '" class="w-7 h-7 rounded-full object-cover shrink-0 border border-brand-700">' +
+          '<div class="max-w-[85%] px-3 py-2 rounded-2xl rounded-tl-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-800 dark:text-zinc-100">' +
+          formatDerAiMessageHtml(m.text, true) + '</div></div>';
       }).join('');
       box.scrollTop = box.scrollHeight;
     }
@@ -2977,20 +3092,7 @@
         saveDerAiPrivateHistory();
       } catch (e) {
         console.error('DerAi error', e);
-        let msg = 'تعذر الاتصال بـ DerAi الآن.';
-        const em = (e && e.message) ? String(e.message) : '';
-        if (em === 'NO_API_KEY') {
-          msg = 'DerAi غير مفعّل بعد. يجب على حساب النظام حفظ مفتاح API من الإعدادات.';
-        } else if (/API key|invalid|PERMISSION|403|401/i.test(em)) {
-          msg = 'مفتاح API غير صالح أو مرفوض. راجع المفتاح من حساب النظام.';
-        } else if (/not found|NOT_FOUND|404/i.test(em)) {
-          msg = 'النموذج غير متاح لهذا المفتاح. تم تجربة نماذج بديلة دون نجاح.';
-        } else if (/Failed to fetch|NetworkError|Load failed/i.test(em)) {
-          msg = 'مشكلة شبكة أو حظر الاتصال بخدمة Google. تحقق من الإنترنت أو مانع الإعلانات.';
-        } else if (em && em !== 'EMPTY_REPLY') {
-          msg = 'تعذر الاتصال بـ DerAi: ' + em.slice(0, 160);
-        }
-        derAiPrivateHistory.push({ role: 'model', text: msg, timestamp: Date.now() });
+        derAiPrivateHistory.push({ role: 'model', text: DERAI_MAINTENANCE_MSG, timestamp: Date.now() });
         saveDerAiPrivateHistory();
       } finally {
         derAiGenerating = false;
@@ -3022,6 +3124,13 @@ window.openNotificationsPage = () => {
       if (deraiAdmin) {
         deraiAdmin.classList.toggle('hidden', !isSystemAdmin());
         if (isSystemAdmin()) loadDerAiApiKeyIntoSettings();
+      }
+      const ret = document.getElementById('derai-return-admin');
+      if (ret) {
+        let hasBackup = false;
+        try { hasBackup = !!localStorage.getItem('quony_admin_backup'); } catch (e) {}
+        const onDerAi = currentUser && currentUser.username === DERAI_USERNAME;
+        ret.classList.toggle('hidden', !(onDerAi && hasBackup));
       }
       if (isSystemAdmin()) subscribeAdminReports();
     };
@@ -3216,6 +3325,45 @@ window.openNotificationsPage = () => {
     function getCustomEmojiById(eid) {
       if (!eid || !allCustomEmojis) return null;
       return allCustomEmojis.find(e => e.id === eid) || null;
+    }
+
+    function formatDerAiMessageHtml(rawText, animate) {
+      let t = String(rawText || '');
+      // **bold**
+      t = escapeHtml(t);
+      t = t.replace(/\*\*(.+?)\*\*/g, '<span class="derai-bold">$1</span>');
+      // `code-like` highlights
+      t = t.replace(/`([^`]+)`/g, '<span class="derai-hl">$1</span>');
+      // tip lines starting with 💡 or تحذير
+      t = t.replace(/(^|\n)((?:💡|⚠️|📌).+)/g, function(_, a, b) {
+        return a + '<span class="derai-tip">' + b + '</span>';
+      });
+      t = t.replace(/\n/g, '<br>');
+      if (!animate) {
+        return '<div class="derai-msg">' + t + '</div>';
+      }
+      // كلمة بكلمة — نحافظ على وسوم HTML ككتل
+      const parts = t.split(/(<[^>]+>)/);
+      let delay = 0;
+      let out = '';
+      parts.forEach(function(part) {
+        if (!part) return;
+        if (part.charAt(0) === '<') {
+          out += part;
+          return;
+        }
+        const words = part.split(/(\s+)/);
+        words.forEach(function(w) {
+          if (!w) return;
+          if (/^\s+$/.test(w)) {
+            out += w;
+            return;
+          }
+          out += '<span class="derai-w" style="animation-delay:' + (delay * 0.045).toFixed(2) + 's">' + w + '</span>';
+          delay += 1;
+        });
+      });
+      return '<div class="derai-msg">' + out + '</div>';
     }
 
     function formatMessageHtml(text) {
@@ -6344,7 +6492,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
                 ${!isMe ? `<button onclick="openUserProfile('${m.senderUsername}')" class="block text-[10px] font-bold mb-0.5 text-brand-800 dark:text-emerald-400 hover:underline">${escapeHtml(liveSenderName)}</button>` : ''}
                 ${replyQuoteHtml}
                 ${mediaHtml}
-                ${m.text ? `<p class="chat-msg-text leading-relaxed break-words whitespace-pre-wrap">${formatMessageHtml(m.text)}</p>` : ''}
+                ${m.text ? `<div class="chat-msg-text leading-relaxed break-words">${(m.isDerAi || m.senderUsername === DERAI_USERNAME) ? formatDerAiMessageHtml(m.text, true) : ('<p class="whitespace-pre-wrap">' + formatMessageHtml(m.text) + '</p>')}</div>` : ''}
                 ${sharedCutCardHtml}
               </div>
               ${reactionsBadgesHtml}
