@@ -1457,7 +1457,46 @@
       </div>
     </div>
 
-    <!-- إضافة ملاحظة قصة -->
+    
+    <!-- نافذة اختيار الموسيقى مع معاينة -->
+    <div id="music-picker-modal" class="hidden fixed inset-0 bg-black/60 z-[75] flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl max-h-[88vh] flex flex-col">
+        <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2 shrink-0">
+          <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300 flex items-center gap-1.5">
+            <i class="fas fa-music"></i> اختيار موسيقى
+          </h3>
+          <button type="button" onclick="closeMusicPickerModal()" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
+        </div>
+
+        <input type="search" id="music-picker-search" oninput="filterMusicPickerList()" placeholder="بحث عن أغنية أو مقطع..." class="w-full px-3 py-2 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-xs focus:outline-none shrink-0">
+
+        <div id="music-picker-list" class="flex-1 min-h-0 overflow-y-auto space-y-1.5 no-scrollbar">
+          <p class="text-[10px] text-zinc-400 text-center py-6">جاري التحميل...</p>
+        </div>
+
+        <!-- معاينة قبل الإرسال -->
+        <div id="music-picker-preview" class="hidden shrink-0 rounded-2xl border border-brand-700/30 bg-brand-800/5 p-3 space-y-2">
+          <p class="text-[10px] font-extrabold text-zinc-500">معاينة قبل الإرسال</p>
+          <div class="flex items-center gap-2">
+            <img id="music-preview-cover" src="" class="w-12 h-12 rounded-full object-cover border-2 border-brand-700 bg-zinc-200 shrink-0">
+            <div class="min-w-0 flex-1">
+              <p id="music-preview-title" class="text-xs font-extrabold truncate"></p>
+              <p id="music-preview-source" class="text-[10px] text-zinc-400"></p>
+            </div>
+            <button type="button" id="music-preview-play-btn" onclick="toggleMusicPickerPreview()" class="w-9 h-9 rounded-full bg-brand-800 text-white flex items-center justify-center shrink-0">
+              <i class="fas fa-play text-[10px]"></i>
+            </button>
+          </div>
+          <video id="music-preview-media" playsinline class="hidden"></video>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="clearMusicPickerPreview()" class="py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[11px] font-extrabold">إلغاء</button>
+            <button type="button" onclick="confirmSendMusicFromPicker()" class="py-2 rounded-xl bg-brand-800 text-white text-[11px] font-extrabold">إرسال</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+<!-- إضافة ملاحظة قصة -->
     <div id="story-note-modal" class="hidden fixed inset-0 bg-black/60 z-[70] flex items-end sm:items-center justify-center p-3">
       <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto">
         <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
@@ -6789,24 +6828,171 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       refreshChatMusicList(input ? input.value : '');
     };
 
+    let musicPickerSelected = null;
+    let musicPickerPreviewPlaying = false;
+
     window.openStickersMusicSection = function openStickersMusicSection() {
+      // أغلق لوحة الملصقات وافتح نافذة الموسيقى
       const panel = document.getElementById('stickers-panel');
-      if (panel) panel.classList.remove('hidden');
-      try {
-        renderCustomStickers();
-        renderCustomEmojisPicker();
-      } catch (e) {}
-      refreshChatMusicList();
-      const adminBox = document.getElementById('admin-song-upload-box');
-      if (adminBox) adminBox.classList.toggle('hidden', !isSystemAdmin());
-      const musicSec = document.getElementById('chat-music-section');
-      if (musicSec) {
-        musicSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        musicSec.classList.add('ring-2', 'ring-brand-700');
-        setTimeout(function() { musicSec.classList.remove('ring-2', 'ring-brand-700'); }, 1200);
+      if (panel) panel.classList.add('hidden');
+      openMusicPickerModal();
+    };
+
+    window.openMusicPickerModal = function openMusicPickerModal() {
+      musicPickerSelected = null;
+      musicPickerPreviewPlaying = false;
+      stopMusicPickerPreview();
+      const prev = document.getElementById('music-picker-preview');
+      if (prev) prev.classList.add('hidden');
+      const search = document.getElementById('music-picker-search');
+      if (search) search.value = '';
+      renderMusicPickerList('');
+      const modal = document.getElementById('music-picker-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+        modal.style.zIndex = '300';
       }
-      const search = document.getElementById('chat-music-search');
-      if (search) setTimeout(function() { search.focus(); }, 200);
+      if (search) setTimeout(function() { search.focus(); }, 150);
+    };
+
+    window.closeMusicPickerModal = function closeMusicPickerModal() {
+      stopMusicPickerPreview();
+      musicPickerSelected = null;
+      const modal = document.getElementById('music-picker-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.style.display = '';
+      }
+    };
+
+    window.filterMusicPickerList = function filterMusicPickerList() {
+      const input = document.getElementById('music-picker-search');
+      renderMusicPickerList(input ? input.value : '');
+    };
+
+    window.renderMusicPickerList = function renderMusicPickerList(filterQuery) {
+      const box = document.getElementById('music-picker-list');
+      if (!box) return;
+      const q = String(filterQuery || '').trim().toLowerCase();
+      let songs = collectSongsCatalog();
+      if (q) {
+        songs = songs.filter(function(s) {
+          return String(s.title || '').toLowerCase().indexOf(q) !== -1;
+        });
+      }
+      window._musicPickerCache = songs;
+      if (!songs.length) {
+        box.innerHTML = '<p class="text-[10px] text-zinc-400 text-center py-8">' + (q ? 'لا نتائج لهذا البحث' : 'لا توجد مقاطع بعد') + '</p>';
+        return;
+      }
+      box.innerHTML = songs.map(function(s, i) {
+        const selected = musicPickerSelected && musicPickerSelected.mediaUrl === s.mediaUrl;
+        return '<button type="button" onclick="selectMusicPickerItem(' + i + ')" class="w-full flex items-center gap-2.5 p-2 rounded-2xl text-right transition ' +
+          (selected ? 'bg-brand-800/15 ring-1 ring-brand-700' : 'bg-zinc-50 dark:bg-zinc-800/80 hover:bg-zinc-100 dark:hover:bg-zinc-800') + '">' +
+          '<div class="w-10 h-10 rounded-full bg-brand-800/15 text-brand-800 dark:text-emerald-400 flex items-center justify-center shrink-0 overflow-hidden">' +
+          (s.coverUrl ? '<img src="' + s.coverUrl + '" class="w-full h-full object-cover">' : '<i class="fas fa-music text-xs"></i>') +
+          '</div>' +
+          '<div class="min-w-0 flex-1">' +
+          '<p class="text-[11px] font-extrabold truncate">' + escapeHtml(s.title) + '</p>' +
+          '<p class="text-[9px] text-zinc-400">' + (s.source === 'system' ? 'مكتبة النظام' : 'من Cuts') + '</p>' +
+          '</div>' +
+          (selected ? '<i class="fas fa-check text-brand-700 text-xs"></i>' : '') +
+          '</button>';
+      }).join('');
+    };
+
+    window.selectMusicPickerItem = function selectMusicPickerItem(i) {
+      const songs = window._musicPickerCache || [];
+      const song = songs[i];
+      if (!song) return;
+      stopMusicPickerPreview();
+      musicPickerSelected = song;
+      renderMusicPickerList(document.getElementById('music-picker-search') && document.getElementById('music-picker-search').value);
+
+      const prev = document.getElementById('music-picker-preview');
+      if (prev) prev.classList.remove('hidden');
+      const cover = document.getElementById('music-preview-cover');
+      const title = document.getElementById('music-preview-title');
+      const source = document.getElementById('music-preview-source');
+      const media = document.getElementById('music-preview-media');
+      if (cover) {
+        cover.src = song.coverUrl || song.mediaUrl || '';
+        cover.onerror = function() { cover.src = ''; };
+      }
+      if (title) title.textContent = song.title || 'أغنية';
+      if (source) source.textContent = song.source === 'system' ? 'مكتبة النظام' : 'من Cuts';
+      if (media) {
+        media.src = song.mediaUrl || '';
+        media.load();
+      }
+      const playBtn = document.getElementById('music-preview-play-btn');
+      if (playBtn) playBtn.innerHTML = '<i class="fas fa-play text-[10px]"></i>';
+    };
+
+    window.stopMusicPickerPreview = function stopMusicPickerPreview() {
+      const media = document.getElementById('music-preview-media');
+      if (media) {
+        try { media.pause(); media.currentTime = 0; } catch (e) {}
+      }
+      musicPickerPreviewPlaying = false;
+      const playBtn = document.getElementById('music-preview-play-btn');
+      if (playBtn) playBtn.innerHTML = '<i class="fas fa-play text-[10px]"></i>';
+    };
+
+    window.toggleMusicPickerPreview = function toggleMusicPickerPreview() {
+      const media = document.getElementById('music-preview-media');
+      const playBtn = document.getElementById('music-preview-play-btn');
+      if (!media || !media.src) return;
+      if (media.paused) {
+        media.play().catch(function() { showToast('تعذر تشغيل المعاينة'); });
+        musicPickerPreviewPlaying = true;
+        if (playBtn) playBtn.innerHTML = '<i class="fas fa-pause text-[10px]"></i>';
+        media.onended = function() {
+          musicPickerPreviewPlaying = false;
+          if (playBtn) playBtn.innerHTML = '<i class="fas fa-play text-[10px]"></i>';
+        };
+      } else {
+        media.pause();
+        musicPickerPreviewPlaying = false;
+        if (playBtn) playBtn.innerHTML = '<i class="fas fa-play text-[10px]"></i>';
+      }
+    };
+
+    window.clearMusicPickerPreview = function clearMusicPickerPreview() {
+      stopMusicPickerPreview();
+      musicPickerSelected = null;
+      const prev = document.getElementById('music-picker-preview');
+      if (prev) prev.classList.add('hidden');
+      renderMusicPickerList(document.getElementById('music-picker-search') && document.getElementById('music-picker-search').value);
+    };
+
+    window.confirmSendMusicFromPicker = async function confirmSendMusicFromPicker() {
+      if (!musicPickerSelected || !musicPickerSelected.mediaUrl) {
+        showToast('اختر أغنية أولاً');
+        return;
+      }
+      if (!activeChat) {
+        showToast('افتح محادثة أولاً لإرسال الموسيقى');
+        return;
+      }
+      const song = musicPickerSelected;
+      stopMusicPickerPreview();
+      closeMusicPickerModal();
+      try {
+        await pushMessageToChat({
+          msgType: 'music',
+          text: song.title || 'أغنية',
+          musicName: song.title || 'أغنية',
+          mediaUrl: song.mediaUrl,
+          coverUrl: song.coverUrl || '',
+          mediaType: song.mediaType || 'video'
+        });
+        showToast('تم إرسال الموسيقى');
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر إرسال الموسيقى');
+      }
     };
 
     window.sendMusicMessageByIndex = async function sendMusicMessageByIndex(i) {
