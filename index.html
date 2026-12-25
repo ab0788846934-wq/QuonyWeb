@@ -1143,8 +1143,8 @@
             <i class="fas fa-robot text-[10px]"></i> DerAi • إعدادات حساب النظام
           </p>
           <p class="text-[10px] text-zinc-500">المفتاح يفعّل المساعد للجميع. صورة الحساب يراها الجميع.</p>
-          <input type="password" id="derai-api-key-input" dir="ltr" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-mono focus:outline-none">
-          <button type="button" onclick="saveDerAiApiKey()" class="w-full py-2 rounded-xl bg-brand-800 text-white text-[11px] font-extrabold">حفظ مفتاح DerAi</button>
+          <input type="password" id="derai-api-key-input" dir="ltr" placeholder="gsk_..." class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-mono focus:outline-none">
+          <button type="button" onclick="saveDerAiApiKey()" class="w-full py-2 rounded-xl bg-brand-800 text-white text-[11px] font-extrabold">حفظ مفتاح Groq (DerAi)</button>
           <p id="derai-api-status" class="text-[10px] text-zinc-400"></p>
           <div class="pt-2 border-t border-zinc-100 dark:border-zinc-800 space-y-1.5">
             <p class="text-[10px] font-extrabold text-zinc-600 dark:text-zinc-300">صورة حساب DerAi</p>
@@ -2631,12 +2631,20 @@
           console.warn('DerAi key users doc', e);
         }
       }
+      // مفاتيح Gemini القديمة (AIza...) لم تعد مدعومة — نستخدم Groq
+      if (!key || key.indexOf('AIza') === 0 || key.indexOf('gsk_') !== 0) {
+        key = DERAI_DEFAULT_API_KEY || key || '';
+      }
       derAiApiKeyCache = key;
       derAiApiKeyLoadedAt = now;
       return derAiApiKeyCache;
     }
 
     async function callDerAiGemini(historyMessages) {
+      return callDerAiGroq(historyMessages);
+    }
+
+    async function callDerAiGroq(historyMessages) {
       let apiKey = '';
       try {
         apiKey = await ensureDerAiApiKey(true);
@@ -2645,21 +2653,20 @@
       }
       if (!apiKey) throw new Error('NO_API_KEY');
 
-      // تنظيف السجل: يجب أن يبدأ بدور user ويتناوب بشكل منطقي
-      let contents = (historyMessages || [])
-        .filter(function(m) { return m && m.text && String(m.text).trim(); })
-        .map(function(m) {
-          return {
-            role: m.role === 'user' ? 'user' : 'model',
-            parts: [{ text: String(m.text) }]
-          };
+      const messages = [];
+      messages.push({ role: 'system', content: DERAI_SYSTEM_INSTRUCTION });
+      const hist = (historyMessages || []).filter(function(m) {
+        return m && m.text && String(m.text).trim();
+      });
+      if (!hist.length) {
+        messages.push({ role: 'user', content: 'مرحبا' });
+      } else {
+        hist.forEach(function(m) {
+          messages.push({
+            role: m.role === 'user' ? 'user' : 'assistant',
+            content: String(m.text)
+          });
         });
-      if (!contents.length) {
-        contents = [{ role: 'user', parts: [{ text: 'مرحبا' }] }];
-      }
-      // إن بدأ السجل بـ model أضف تمهيداً
-      if (contents[0].role !== 'user') {
-        contents.unshift({ role: 'user', parts: [{ text: 'ابدأ' }] });
       }
 
       const modelsToTry = [];
@@ -2669,96 +2676,47 @@
       });
 
       let lastError = null;
+      const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
 
       for (let mi = 0; mi < modelsToTry.length; mi++) {
         const model = modelsToTry[mi];
-        const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey);
-
-        // المحاولة 1: مع systemInstruction
-        // المحاولة 2: بدون systemInstruction مع دمج التعليمات في أول رسالة
-        const payloadVariants = [
-          {
-            contents: contents,
-            systemInstruction: {
-              parts: [{ text: DERAI_SYSTEM_INSTRUCTION }]
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + apiKey
             },
-            generationConfig: {
-              temperature: 0.8,
-              maxOutputTokens: 2048
-            }
-          },
-          {
-            contents: [
-              {
-                role: 'user',
-                parts: [{ text: DERAI_SYSTEM_INSTRUCTION + '\n\n---\nرسالة المستخدم:\n' + contents.map(function(c) { return c.parts[0].text; }).join('\n') }]
-              }
-            ],
-            generationConfig: {
-              temperature: 0.8,
-              maxOutputTokens: 2048
-            }
+            body: JSON.stringify({
+              model: model,
+              messages: messages,
+              temperature: 0.85,
+              max_tokens: 2048
+            })
+          });
+          const data = await res.json().catch(function() { return {}; });
+          if (!res.ok) {
+            const errMsg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status);
+            const err = new Error(errMsg);
+            err.status = res.status;
+            lastError = err;
+            if (res.status === 401 || res.status === 403) throw err;
+            continue;
           }
-        ];
-
-        for (let pi = 0; pi < payloadVariants.length; pi++) {
-          try {
-            const response = await fetch(endpoint, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payloadVariants[pi])
-            });
-
-            const rawText = await response.text();
-            let data = null;
-            try { data = JSON.parse(rawText); } catch (e) {}
-
-            if (!response.ok) {
-              const msg = (data && data.error && data.error.message) || rawText || ('HTTP ' + response.status);
-              lastError = new Error(msg);
-              lastError.status = response.status;
-              // مفتاح غير صالح — لا فائدة من باقي النماذج
-              if (response.status === 400 && /API key|invalid|INVALID_ARGUMENT/i.test(msg) && /key/i.test(msg)) {
-                throw lastError;
-              }
-              if (response.status === 401 || response.status === 403) {
-                throw lastError;
-              }
-              // نموذج غير موجود — جرّب النموذج التالي
-              if (response.status === 404 || /not found|NOT_FOUND/i.test(msg)) {
-                break;
-              }
-              // rate limit — انتظر قليلاً
-              if (response.status === 429) {
-                await new Promise(r => setTimeout(r, 1200));
-                continue;
-              }
-              continue;
-            }
-
-            const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
-            const text = (parts || []).map(function(p) { return p.text || ''; }).join('').trim();
-
-            // أحياناً يُحظر الرد (safety)
-            if (!text) {
-              const block = data && data.candidates && data.candidates[0] && data.candidates[0].finishReason;
-              if (block === 'SAFETY') {
-                return 'عذراً، لا يمكنني الإجابة على هذا الطلب. جرّب صياغة أخرى.';
-              }
-              lastError = new Error('EMPTY_REPLY');
-              continue;
-            }
-
-            derAiLastWorkingModel = model;
-            return text;
-          } catch (netErr) {
-            lastError = netErr;
-            // أخطاء الشبكة
-            if (netErr && netErr.status === 401) throw netErr;
+          const choice = data && data.choices && data.choices[0];
+          const content = choice && choice.message && choice.message.content;
+          if (!content || !String(content).trim()) {
+            lastError = new Error('EMPTY_REPLY');
+            continue;
           }
+          derAiLastWorkingModel = model;
+          return String(content).trim();
+        } catch (e) {
+          lastError = e;
+          if (e && (e.status === 401 || e.status === 403)) throw e;
+          if (e && /Failed to fetch|NetworkError/i.test(String(e.message || e))) throw e;
         }
       }
-
       if (lastError) throw lastError;
       throw new Error('تعذر الحصول على رد من النموذج');
     }
@@ -2801,7 +2759,7 @@
       const st = document.getElementById('derai-api-status');
       const key = await ensureDerAiApiKey();
       if (input) input.value = key || '';
-      if (st) st.textContent = key ? 'المفتاح محفوظ ومفعّل للجميع' : 'لا يوجد مفتاح بعد';
+      if (st) st.textContent = key ? (key.startsWith('gsk_') ? 'مفتاح Groq مفعّل' : 'مفتاح محفوظ ومفعّل') : 'يستخدم المفتاح الافتراضي (Groq)';
       await loadDerAiAvatar();
     }
 
@@ -2915,7 +2873,7 @@
       const input = document.getElementById('derai-api-key-input');
       const key = (input && input.value || '').trim();
       if (!key) {
-        showToast('أدخل مفتاح API');
+        showToast('أدخل مفتاح Groq');
         return;
       }
       try {
@@ -2941,7 +2899,7 @@
         derAiApiKeyLoadedAt = Date.now();
         const st = document.getElementById('derai-api-status');
         if (st) st.textContent = 'تم الحفظ — مفعّل للجميع';
-        showToast('تم حفظ مفتاح DerAi');
+        showToast('تم حفظ مفتاح Groq (DerAi)');
       } catch (e) {
         console.error(e);
         showToast('تعذر حفظ المفتاح');
@@ -3642,16 +3600,13 @@ window.openNotificationsPage = () => {
     let DERAI_AVATAR = 'https://api.dicebear.com/9.x/bottts-neutral/svg?seed=DerAiQuony&backgroundColor=10b981,064e3b&radius=50';
     let derAiAvatarLoaded = false;
     // نماذج احتياطية — إن فشل واحد يُجرَّب التالي (مثل الموقع الأصلي)
+    const DERAI_DEFAULT_API_KEY = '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';
     const DERAI_MODELS = [
-      'gemini-3-flash-preview',
-      'gemini-2.0-flash',
-      'gemini-2.0-flash-001',
-      'gemini-2.0-flash-lite',
-      'gemini-1.5-flash',
-      'gemini-1.5-flash-latest',
-      'gemini-1.5-flash-8b',
-      'gemini-1.5-pro',
-      'gemini-pro'
+      'llama-3.3-70b-versatile',
+      'llama-3.1-8b-instant',
+      'llama-3.1-70b-versatile',
+      'gemma2-9b-it',
+      'mixtral-8x7b-32768'
     ];
     let derAiApiKeyCache = '';
     let derAiApiKeyLoadedAt = 0;
