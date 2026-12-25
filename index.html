@@ -1093,12 +1093,20 @@
 
         <div id="derai-admin-settings" class="hidden space-y-2 p-3 rounded-2xl bg-white dark:bg-zinc-900 border border-brand-700/30">
           <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 flex items-center gap-1">
-            <i class="fas fa-robot text-[10px]"></i> DerAi • مفتاح API (حساب النظام فقط)
+            <i class="fas fa-robot text-[10px]"></i> DerAi • إعدادات حساب النظام
           </p>
-          <p class="text-[10px] text-zinc-500">المفتاح يفعّل المساعد للجميع. لا يظهر لغير حساب النظام.</p>
+          <p class="text-[10px] text-zinc-500">المفتاح يفعّل المساعد للجميع. صورة الحساب يراها الجميع.</p>
           <input type="password" id="derai-api-key-input" dir="ltr" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-mono focus:outline-none">
           <button type="button" onclick="saveDerAiApiKey()" class="w-full py-2 rounded-xl bg-brand-800 text-white text-[11px] font-extrabold">حفظ مفتاح DerAi</button>
           <p id="derai-api-status" class="text-[10px] text-zinc-400"></p>
+          <div class="pt-2 border-t border-zinc-100 dark:border-zinc-800 space-y-1.5">
+            <p class="text-[10px] font-extrabold text-zinc-600 dark:text-zinc-300">صورة حساب DerAi</p>
+            <div class="flex items-center gap-2">
+              <img id="derai-avatar-preview" src="" class="w-10 h-10 rounded-full object-cover border-2 border-brand-700 bg-zinc-100">
+              <input type="file" id="derai-avatar-file" accept="image/*" class="flex-1 text-[10px]">
+            </div>
+            <button type="button" onclick="uploadDerAiAvatar()" class="w-full py-2 rounded-xl bg-zinc-800 dark:bg-zinc-700 text-white text-[11px] font-extrabold">رفع صورة DerAi</button>
+          </div>
         </div>
 
         <div class="flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800/80 cursor-pointer hover:border-brand-700 transition" onclick="openSavedCutsPage()">
@@ -2659,13 +2667,83 @@
       throw new Error('تعذر الحصول على رد من النموذج');
     }
 
+    async function loadDerAiAvatar() {
+      try {
+        const snap = await getDoc(doc(db, 'systemSettings', 'derai'));
+        if (snap.exists() && snap.data().avatarUrl) {
+          DERAI_AVATAR = String(snap.data().avatarUrl).trim();
+          derAiAvatarLoaded = true;
+        }
+      } catch (e) {}
+      if (!derAiAvatarLoaded) {
+        try {
+          const adminUser = (allUsers || []).find(u => u.username === SYSTEM_ADMIN_USERNAME);
+          if (adminUser && adminUser.deraiAvatar) {
+            DERAI_AVATAR = String(adminUser.deraiAvatar).trim();
+            derAiAvatarLoaded = true;
+          }
+        } catch (e) {}
+      }
+      if (!derAiAvatarLoaded) {
+        try {
+          const us = await getDoc(doc(db, 'users', SYSTEM_ADMIN_USERNAME));
+          if (us.exists() && us.data().deraiAvatar) {
+            DERAI_AVATAR = String(us.data().deraiAvatar).trim();
+            derAiAvatarLoaded = true;
+          }
+        } catch (e) {}
+      }
+      const prev = document.getElementById('derai-avatar-preview');
+      if (prev) prev.src = DERAI_AVATAR;
+      const pageIcon = document.querySelector('#derai-page img.derai-page-avatar');
+      if (pageIcon) pageIcon.src = DERAI_AVATAR;
+      return DERAI_AVATAR;
+    }
+
     async function loadDerAiApiKeyIntoSettings() {
       const input = document.getElementById('derai-api-key-input');
       const st = document.getElementById('derai-api-status');
       const key = await ensureDerAiApiKey();
       if (input) input.value = key || '';
       if (st) st.textContent = key ? 'المفتاح محفوظ ومفعّل للجميع' : 'لا يوجد مفتاح بعد';
+      await loadDerAiAvatar();
     }
+
+    window.uploadDerAiAvatar = async function uploadDerAiAvatar() {
+      if (!isSystemAdmin()) {
+        showToast('متاح لحساب النظام فقط');
+        return;
+      }
+      const fileInput = document.getElementById('derai-avatar-file');
+      const file = fileInput && fileInput.files && fileInput.files[0];
+      if (!file) {
+        showToast('اختر صورة أولاً');
+        return;
+      }
+      try {
+        showToast('جاري رفع صورة DerAi...');
+        const res = await uploadMedia(file, null, 'derai-avatar');
+        const url = typeof res === 'string' ? res : (res && res.url);
+        if (!url) throw new Error('no url');
+        await setDoc(doc(db, 'systemSettings', 'derai'), {
+          avatarUrl: url,
+          avatarUpdatedAt: Date.now()
+        }, { merge: true });
+        try {
+          await updateDoc(doc(db, 'users', SYSTEM_ADMIN_USERNAME), { deraiAvatar: url });
+        } catch (e) {
+          try { await setDoc(doc(db, 'users', SYSTEM_ADMIN_USERNAME), { deraiAvatar: url }, { merge: true }); } catch (e2) {}
+        }
+        DERAI_AVATAR = url;
+        derAiAvatarLoaded = true;
+        const prev = document.getElementById('derai-avatar-preview');
+        if (prev) prev.src = url;
+        showToast('تم تحديث صورة DerAi');
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر رفع الصورة');
+      }
+    };
 
     window.saveDerAiApiKey = async function saveDerAiApiKey() {
       if (!isSystemAdmin()) {
@@ -2756,6 +2834,7 @@
 
     window.openDerAiPage = function openDerAiPage() {
       pauseAllCutVideos();
+      loadDerAiAvatar().catch(function(){});
       document.getElementById('derai-page').classList.remove('hidden');
       renderDerAiPrivateMessages();
       setTimeout(function() {
@@ -3369,7 +3448,8 @@ window.openNotificationsPage = () => {
     const SYSTEM_ADMIN_USERNAME = 'quony';
     const DERAI_USERNAME = 'DerAi';
     const DERAI_DISPLAY_NAME = 'DerAi';
-    const DERAI_AVATAR = 'https://api.dicebear.com/9.x/bottts-neutral/svg?seed=DerAiQuony&backgroundColor=10b981,064e3b&radius=50';
+    let DERAI_AVATAR = 'https://api.dicebear.com/9.x/bottts-neutral/svg?seed=DerAiQuony&backgroundColor=10b981,064e3b&radius=50';
+    let derAiAvatarLoaded = false;
     // نماذج احتياطية — إن فشل واحد يُجرَّب التالي (مثل الموقع الأصلي)
     const DERAI_MODELS = [
       'gemini-3-flash-preview',
@@ -4954,6 +5034,7 @@ window.openNotificationsPage = () => {
       document.getElementById('main-app').classList.remove('hidden');
       document.getElementById('main-app').classList.add('flex');
       setTimeout(() => { try { maybeShowCollabRequest(); } catch (e) {} }, 800);
+      try { loadDerAiAvatar(); } catch (e) {}
       // إظهار الغرف فوراً قبل اكتمال الشبكة
       renderRooms();
       renderVoiceRooms();
@@ -6838,83 +6919,110 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       openModal('story-or-note-modal');
     };
 
-    window.openStoryNoteView = function openStoryNoteView(noteId) {
-      const n = (allStoryNotes || []).find(function(x) { return x.id === noteId; });
-      if (!n) return;
-      activeStoryNoteId = noteId;
-      const sp = resolveUserProfile(n.authorUsername, n);
-      document.getElementById('story-note-view-avatar').src = sp.avatar;
-      document.getElementById('story-note-view-name').textContent = sp.displayName;
-      document.getElementById('story-note-view-text').textContent = n.text || '';
-      const delBtn = document.getElementById('story-note-delete-btn');
-      if (delBtn) {
-        const canDelete = currentUser && (n.authorUsername === currentUser.username || isSystemAdmin());
-        delBtn.classList.toggle('hidden', !canDelete);
-      }
-
-      const musicBox = document.getElementById('story-note-view-music');
-      if (n.mediaUrl) {
-        musicBox.classList.remove('hidden');
-        musicBox.innerHTML = '<div class="music-msg-card bg-zinc-100 dark:bg-zinc-800" data-music-url="' + n.mediaUrl + '">' +
-          (n.coverUrl ? '<img src="' + n.coverUrl + '" class="music-cover">' : '<div class="music-cover flex items-center justify-center"><i class="fas fa-music"></i></div>') +
-          '<div class="min-w-0 flex-1"><p class="text-[11px] font-extrabold truncate">' + escapeHtml(n.musicName || 'موسيقى') + '</p></div>' +
-          '<button type="button" onclick="toggleMusicMessage(this)" class="w-8 h-8 rounded-full bg-brand-800 text-white flex items-center justify-center"><i class="fas fa-play text-[10px]"></i></button>' +
-          '<video src="' + n.mediaUrl + '" playsinline class="hidden music-audio-el"></video></div>';
-      } else {
-        musicBox.classList.add('hidden');
-        musicBox.innerHTML = '';
-      }
-
-      const likes = Array.isArray(n.likes) ? n.likes : [];
-      const liked = currentUser && likes.includes(currentUser.username);
-      const likeBtn = document.getElementById('story-note-like-btn');
-      if (likeBtn) {
-        likeBtn.innerHTML = '<i class="' + (liked ? 'fas' : 'far') + ' fa-heart text-rose-500"></i><span id="story-note-likes-count">' + likes.length + '</span>';
-      }
-      const replies = Array.isArray(n.replies) ? n.replies : [];
-      const repliesLabel = document.getElementById('story-note-replies-count-label');
-      if (repliesLabel) repliesLabel.textContent = replies.length + ' ردود';
-
-      // المعجبون يظهرون لصاحب الملاحظة فقط
-      const likersBox = document.getElementById('story-note-likers-box');
-      const likersList = document.getElementById('story-note-likers-list');
-      const isOwner = currentUser && n.authorUsername === currentUser.username;
-      if (likersBox && likersList) {
-        if (isOwner && likes.length) {
-          likersBox.classList.remove('hidden');
-          likersList.innerHTML = likes.map(function(u) {
-            const p = resolveUserProfile(u, { username: u });
-            return '<button type="button" onclick="openUserProfile(\'' + u + '\')" class="flex items-center gap-1 px-2 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold">' +
-              '<img src="' + p.avatar + '" class="w-4 h-4 rounded-full object-cover">' +
-              escapeHtml(p.displayName) + '</button>';
-          }).join('');
-        } else {
-          likersBox.classList.add('hidden');
-          likersList.innerHTML = '';
+        window.openStoryNoteView = function openStoryNoteView(noteId) {
+      try {
+        if (!noteId) {
+          showToast('ملاحظة غير صالحة');
+          return;
         }
-      }
-
-      const repliesBox = document.getElementById('story-note-replies-list');
-      if (repliesBox) {
-        if (!replies.length) {
-          repliesBox.innerHTML = '<p class="text-[10px] text-zinc-400 text-center py-2">لا ردود بعد</p>';
-        } else {
-          repliesBox.innerHTML = replies.slice().sort(function(a, b) { return (a.createdAt || 0) - (b.createdAt || 0); }).map(function(r) {
-            const rp = resolveUserProfile(r.username, r);
-            return '<div class="flex items-start gap-2">' +
-              '<img src="' + rp.avatar + '" class="w-6 h-6 rounded-full object-cover shrink-0 cursor-pointer" onclick="openUserProfile(\'' + (r.username || '') + '\')">' +
-              '<div class="min-w-0 flex-1 bg-zinc-50 dark:bg-zinc-800 rounded-xl px-2.5 py-1.5">' +
-              '<p class="text-[10px] font-extrabold">' + escapeHtml(rp.displayName) + '</p>' +
-              '<p class="text-[11px] text-zinc-700 dark:text-zinc-200">' + escapeHtml(r.text || '') + '</p>' +
-              '</div></div>';
-          }).join('');
+        noteId = String(noteId);
+        let n = (allStoryNotes || []).find(function(x) { return String(x.id) === noteId; });
+        if (!n) {
+          // محاولة أخيرة: أي كاش محلي
+          showToast('لا يمكن عرض الملاحظة');
+          return;
         }
-      }
+        activeStoryNoteId = noteId;
+        const sp = resolveUserProfile(n.authorUsername, n);
+        const av = document.getElementById('story-note-view-avatar');
+        const nm = document.getElementById('story-note-view-name');
+        const tx = document.getElementById('story-note-view-text');
+        if (av) av.src = sp.avatar || '';
+        if (nm) nm.textContent = sp.displayName || n.authorUsername || '';
+        if (tx) tx.textContent = n.text || '';
 
-      openModal('story-note-view-modal');
+        const delBtn = document.getElementById('story-note-delete-btn');
+        if (delBtn) {
+          const canDelete = currentUser && (n.authorUsername === currentUser.username || isSystemAdmin());
+          delBtn.classList.toggle('hidden', !canDelete);
+        }
+
+        const musicBox = document.getElementById('story-note-view-music');
+        if (musicBox) {
+          if (n.mediaUrl) {
+            musicBox.classList.remove('hidden');
+            musicBox.innerHTML = '<div class="music-msg-card bg-zinc-100 dark:bg-zinc-800" data-music-url="' + n.mediaUrl + '">' +
+              (n.coverUrl ? '<img src="' + n.coverUrl + '" class="music-cover">' : '<div class="music-cover flex items-center justify-center"><i class="fas fa-music"></i></div>') +
+              '<div class="min-w-0 flex-1"><p class="text-[11px] font-extrabold truncate">' + escapeHtml(n.musicName || 'موسيقى') + '</p></div>' +
+              '<button type="button" onclick="toggleMusicMessage(this)" class="w-8 h-8 rounded-full bg-brand-800 text-white flex items-center justify-center"><i class="fas fa-play text-[10px]"></i></button>' +
+              '<video src="' + n.mediaUrl + '" playsinline class="hidden music-audio-el"></video></div>';
+          } else {
+            musicBox.classList.add('hidden');
+            musicBox.innerHTML = '';
+          }
+        }
+
+        const likes = Array.isArray(n.likes) ? n.likes : [];
+        const liked = currentUser && likes.indexOf(currentUser.username) !== -1;
+        const likeBtn = document.getElementById('story-note-like-btn');
+        if (likeBtn) {
+          likeBtn.innerHTML = '<i class="' + (liked ? 'fas' : 'far') + ' fa-heart text-rose-500"></i><span id="story-note-likes-count">' + likes.length + '</span>';
+        }
+        const replies = Array.isArray(n.replies) ? n.replies : [];
+        const repliesLabel = document.getElementById('story-note-replies-count-label');
+        if (repliesLabel) repliesLabel.textContent = replies.length + ' ردود';
+
+        const likersBox = document.getElementById('story-note-likers-box');
+        const likersList = document.getElementById('story-note-likers-list');
+        const isOwner = currentUser && n.authorUsername === currentUser.username;
+        if (likersBox && likersList) {
+          if (isOwner && likes.length) {
+            likersBox.classList.remove('hidden');
+            likersList.innerHTML = likes.map(function(u) {
+              const p = resolveUserProfile(u, { username: u });
+              return '<button type="button" onclick="openUserProfile(\'' + u + '\')" class="flex items-center gap-1 px-2 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold">' +
+                '<img src="' + p.avatar + '" class="w-4 h-4 rounded-full object-cover">' +
+                escapeHtml(p.displayName) + '</button>';
+            }).join('');
+          } else {
+            likersBox.classList.add('hidden');
+            likersList.innerHTML = '';
+          }
+        }
+
+        const repliesBox = document.getElementById('story-note-replies-list');
+        if (repliesBox) {
+          if (!replies.length) {
+            repliesBox.innerHTML = '<p class="text-[10px] text-zinc-400 text-center py-2">لا ردود بعد</p>';
+          } else {
+            repliesBox.innerHTML = replies.slice().sort(function(a, b) { return (a.createdAt || 0) - (b.createdAt || 0); }).map(function(r) {
+              const rp = resolveUserProfile(r.username, r);
+              return '<div class="flex items-start gap-2">' +
+                '<img src="' + rp.avatar + '" class="w-6 h-6 rounded-full object-cover shrink-0" onclick="openUserProfile(\'' + (r.username || '') + '\')">' +
+                '<div class="min-w-0 flex-1 bg-zinc-50 dark:bg-zinc-800 rounded-xl px-2.5 py-1.5">' +
+                '<p class="text-[10px] font-extrabold">' + escapeHtml(rp.displayName) + '</p>' +
+                '<p class="text-[11px] text-zinc-700 dark:text-zinc-200">' + escapeHtml(r.text || '') + '</p>' +
+                '</div></div>';
+            }).join('');
+          }
+        }
+
+        // إظهار النافذة بقوة (إزالة hidden + display flex)
+        const modal = document.getElementById('story-note-view-modal');
+        if (!modal) {
+          showToast('نافذة الملاحظة غير موجودة');
+          return;
+        }
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+        modal.style.zIndex = '200';
+      } catch (err) {
+        console.error('openStoryNoteView', err);
+        showToast('تعذر فتح الملاحظة');
+      }
     };
 
-    window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
+window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
       if (!currentUser || !activeStoryNoteId) return;
       const n = (allStoryNotes || []).find(function(x) { return x.id === activeStoryNoteId; });
       if (!n) return;
@@ -8573,21 +8681,28 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       bar.innerHTML = addBtn + items + noteOnlyItems;
 
       // تفويض أحداث: الملاحظة أولاً ثم القصة
-      bar.onclick = function(ev) {
-        const noteEl = ev.target.closest('[data-note-id]');
-        if (noteEl && noteEl.classList.contains('story-note-bubble')) {
+      // التقاط النقر في مرحلة capture حتى لا يبلعه زر القصة
+      bar.onclick = null;
+      bar.onpointerup = function(ev) {
+        const bubble = ev.target.closest && ev.target.closest('.story-note-bubble');
+        if (bubble) {
           ev.preventDefault();
           ev.stopPropagation();
-          const nid = noteEl.getAttribute('data-note-id');
-          if (nid) openStoryNoteView(nid);
+          const nid = bubble.getAttribute('data-note-id');
+          if (nid) window.openStoryNoteView(nid);
           return;
         }
-        const hit = ev.target.closest('[data-action]');
+        const hit = ev.target.closest && ev.target.closest('[data-action]');
         if (!hit) return;
         const action = hit.getAttribute('data-action');
         if (action === 'add-story') openStoryOrNoteChooser();
-        else if (action === 'view-story') viewStory(hit.getAttribute('data-story-id'));
-        else if (action === 'view-note') openStoryNoteView(hit.getAttribute('data-note-id'));
+        else if (action === 'view-story') {
+          const sid = hit.getAttribute('data-story-id');
+          if (sid) viewStory(sid);
+        } else if (action === 'view-note') {
+          const nid = hit.getAttribute('data-note-id');
+          if (nid) window.openStoryNoteView(nid);
+        }
       };
     }
 
@@ -9689,7 +9804,13 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       if (id === 'missions-modal') renderMissionsModal();
     };
     window.closeModal = (id) => {
-      document.getElementById(id).classList.add('hidden');
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      if (id === 'story-note-view-modal') {
+        el.style.display = '';
+        activeStoryNoteId = null;
+      }
       if (id === 'story-viewer-modal') {
         activeStoryId = null;
         activeFeaturedStory = null;
