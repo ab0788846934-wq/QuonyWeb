@@ -2631,9 +2631,12 @@
           console.warn('DerAi key users doc', e);
         }
       }
-      // مفاتيح Gemini القديمة (AIza...) لم تعد مدعومة — نستخدم Groq
-      if (!key || key.indexOf('AIza') === 0 || key.indexOf('gsk_') !== 0) {
-        key = DERAI_DEFAULT_API_KEY || key || '';
+      // دائماً مفتاح Groq صالح (gsk_) — تجاهل مفاتيح قديمة/فارغة
+      if (!key || key.indexOf('gsk_') !== 0) {
+        key = DERAI_DEFAULT_API_KEY;
+      }
+      if (!key || key.indexOf('gsk_') !== 0) {
+        key = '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';
       }
       derAiApiKeyCache = key;
       derAiApiKeyLoadedAt = now;
@@ -2645,13 +2648,15 @@
     }
 
     async function callDerAiGroq(historyMessages) {
-      let apiKey = '';
+      // مفتاح مباشر أولاً ثم من الإعدادات
+      let apiKey = DERAI_DEFAULT_API_KEY || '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';
       try {
-        apiKey = await ensureDerAiApiKey(true);
-      } catch (e) {
-        throw new Error('NO_API_KEY');
+        const k = await ensureDerAiApiKey(true);
+        if (k && String(k).indexOf('gsk_') === 0) apiKey = String(k).trim();
+      } catch (e) {}
+      if (!apiKey || apiKey.indexOf('gsk_') !== 0) {
+        apiKey = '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';
       }
-      if (!apiKey) throw new Error('NO_API_KEY');
 
       const messages = [];
       messages.push({ role: 'system', content: DERAI_SYSTEM_INSTRUCTION });
@@ -2694,13 +2699,17 @@
               max_tokens: 2048
             })
           });
-          const data = await res.json().catch(function() { return {}; });
+          let data = {};
+          try { data = await res.json(); } catch (e) { data = {}; }
           if (!res.ok) {
-            const errMsg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status);
-            const err = new Error(errMsg);
-            err.status = res.status;
-            lastError = err;
-            if (res.status === 401 || res.status === 403) throw err;
+            const errMsg = (data && data.error && (data.error.message || data.error)) ? (data.error.message || String(data.error)) : ('HTTP ' + res.status);
+            console.warn('DerAi Groq model fail', model, res.status, errMsg);
+            lastError = new Error(String(errMsg));
+            lastError.status = res.status;
+            if (res.status === 401 || res.status === 403) {
+              // جرّب النموذج التالي؛ بعض الحسابات ترفض نموذجاً معيناً
+              continue;
+            }
             continue;
           }
           const choice = data && data.choices && data.choices[0];
@@ -2712,9 +2721,8 @@
           derAiLastWorkingModel = model;
           return String(content).trim();
         } catch (e) {
+          console.warn('DerAi Groq fetch error', model, e);
           lastError = e;
-          if (e && (e.status === 401 || e.status === 403)) throw e;
-          if (e && /Failed to fetch|NetworkError/i.test(String(e.message || e))) throw e;
         }
       }
       if (lastError) throw lastError;
@@ -3012,7 +3020,15 @@
         return '<div class="flex items-start gap-2 justify-start">' +
           '<img src="' + DERAI_AVATAR + '" class="w-7 h-7 rounded-full object-cover shrink-0 border border-brand-700">' +
           '<div class="max-w-[85%] px-3 py-2 rounded-2xl rounded-tl-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-800 dark:text-zinc-100">' +
-          formatDerAiMessageHtml(m.text, true) + '</div></div>';
+          (function(){
+            const mid = 'priv_' + String(m.timestamp || m.text || '').slice(0, 80);
+            let doAnim = false;
+            if (mid && !derAiAnimatedMsgIds.has(mid)) {
+              derAiAnimatedMsgIds.add(mid);
+              doAnim = true;
+            }
+            return formatDerAiMessageHtml(m.text, doAnim);
+          })() + '</div></div>';
       }).join('');
       box.scrollTop = box.scrollHeight;
     }
@@ -3604,14 +3620,14 @@ window.openNotificationsPage = () => {
     const DERAI_MODELS = [
       'llama-3.3-70b-versatile',
       'llama-3.1-8b-instant',
-      'llama-3.1-70b-versatile',
-      'gemma2-9b-it',
-      'mixtral-8x7b-32768'
+      'openai/gpt-oss-20b',
+      'gemma2-9b-it'
     ];
     let derAiApiKeyCache = '';
     let derAiApiKeyLoadedAt = 0;
     let derAiPrivateHistory = [];
     let derAiGenerating = false;
+    const derAiAnimatedMsgIds = new Set();
     let derAiLastWorkingModel = '';
 
     function isSystemAdmin(user = currentUser) {
@@ -5406,16 +5422,16 @@ window.openNotificationsPage = () => {
         const now = Date.now();
         const followingSet = new Set([...(currentUser?.following || []), currentUser?.username]);
         const list = [];
+        const raw = [];
         snap.forEach(d => {
           const data = { id: d.id, ...d.data() };
-          if (
-            now - (data.createdAt || 0) < 24 * 60 * 60 * 1000 &&
-            !isBlockedUser(data.authorUsername) &&
-            followingSet.has(data.authorUsername)
-          ) {
-            list.push(data);
+          const age = now - (Number(data.createdAt) || 0);
+          if (age < 24 * 60 * 60 * 1000 && !isBlockedUser(data.authorUsername)) {
+            raw.push(data);
+            if (followingSet.has(data.authorUsername)) list.push(data);
           }
         });
+        window._allStoryNotesRaw = raw;
         allStoryNotes = list;
         try { renderStoriesBar(); } catch (e) {}
         try {
@@ -6447,7 +6463,19 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
                 ${!isMe ? `<button onclick="openUserProfile('${m.senderUsername}')" class="block text-[10px] font-bold mb-0.5 text-brand-800 dark:text-emerald-400 hover:underline">${escapeHtml(liveSenderName)}</button>` : ''}
                 ${replyQuoteHtml}
                 ${mediaHtml}
-                ${m.text ? `<div class="chat-msg-text leading-relaxed break-words">${(m.isDerAi || m.senderUsername === DERAI_USERNAME) ? formatDerAiMessageHtml(m.text, true) : ('<p class="whitespace-pre-wrap">' + formatMessageHtml(m.text) + '</p>')}</div>` : ''}
+                ${m.text ? `<div class="chat-msg-text leading-relaxed break-words">${(function(){
+                  if (m.isDerAi || m.senderUsername === DERAI_USERNAME) {
+                    const mid = String(m.id || m.clientCreatedAt || '');
+                    const isTyping = !!m.isTypingPlaceholder;
+                    let doAnim = false;
+                    if (!isTyping && mid && !derAiAnimatedMsgIds.has(mid)) {
+                      derAiAnimatedMsgIds.add(mid);
+                      doAnim = true;
+                    }
+                    return formatDerAiMessageHtml(m.text, doAnim);
+                  }
+                  return '<p class="whitespace-pre-wrap">' + formatMessageHtml(m.text) + '</p>';
+                })()}</div>` : ''}
                 ${sharedCutCardHtml}
               </div>
               ${reactionsBadgesHtml}
@@ -7249,7 +7277,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       openModal('story-or-note-modal');
     };
 
-            window.openStoryNoteView = async function openStoryNoteView(noteId) {
+                window.openStoryNoteView = async function openStoryNoteView(noteId) {
       noteId = String(noteId || '').trim();
       if (!noteId) {
         showToast('ملاحظة غير صالحة');
@@ -7259,10 +7287,14 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       if (!n) {
         try {
           const snap = await getDoc(doc(db, 'storyNotes', noteId));
-          if (snap.exists()) n = { id: snap.id, ...snap.data() };
+          if (snap.exists()) n = Object.assign({ id: snap.id }, snap.data());
         } catch (e) {
-          console.warn(e);
+          console.warn('note fetch', e);
         }
+      }
+      // إن لم نجدها بالفلتر، ابحث في آخر لقطة بدون فلتر المتابعة (للمالك)
+      if (!n && window._allStoryNotesRaw) {
+        n = window._allStoryNotesRaw.find(function(x) { return String(x.id) === noteId; });
       }
       if (!n) {
         showToast('الملاحظة غير متاحة');
@@ -7270,13 +7302,22 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       }
       activeStoryNoteId = noteId;
 
-      const name = n.authorName || n.displayName || n.authorUsername || '';
-      const avatar = n.authorAvatar || (typeof resolveUserProfile === 'function' ? (resolveUserProfile(n.authorUsername, n).avatar) : '') || '';
+      let name = n.authorName || n.displayName || n.authorUsername || '';
+      let avatar = n.authorAvatar || '';
+      try {
+        if (typeof resolveUserProfile === 'function') {
+          const sp = resolveUserProfile(n.authorUsername, n);
+          if (sp) {
+            if (sp.displayName) name = sp.displayName;
+            if (sp.avatar) avatar = sp.avatar;
+          }
+        }
+      } catch (e) {}
 
       const av = document.getElementById('story-note-view-avatar');
       const nm = document.getElementById('story-note-view-name');
       const tx = document.getElementById('story-note-view-text');
-      if (av) av.src = avatar;
+      if (av) av.src = avatar || '';
       if (nm) nm.textContent = name;
       if (tx) tx.textContent = n.text || '';
 
@@ -7286,7 +7327,6 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         delBtn.classList.toggle('hidden', !canDelete);
       }
 
-      // موسيقى إن وُجدت
       const musicBox = document.getElementById('story-note-view-music');
       if (musicBox) {
         if (n.mediaUrl) {
@@ -7305,52 +7345,90 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         }
       }
 
-      // إعجابات بسيطة
-      const likes = Array.isArray(n.likes) ? n.likes : [];
-      const liked = currentUser && likes.indexOf(currentUser.username) !== -1;
-      const likeBtn = document.getElementById('story-note-like-btn');
-      if (likeBtn) {
-        likeBtn.innerHTML = '<i class="' + (liked ? 'fas' : 'far') + ' fa-heart text-rose-500"></i> <span id="story-note-likes-count">' + likes.length + '</span>';
-      }
-      const replies = Array.isArray(n.replies) ? n.replies : [];
-      const repliesLabel = document.getElementById('story-note-replies-count-label');
-      if (repliesLabel) repliesLabel.textContent = replies.length + ' ردود';
-
-      const likersBox = document.getElementById('story-note-likers-box');
-      const likersList = document.getElementById('story-note-likers-list');
-      if (likersBox && likersList) {
-        if (currentUser && n.authorUsername === currentUser.username && likes.length) {
-          likersBox.classList.remove('hidden');
-          likersList.innerHTML = likes.map(function(u) {
-            return '<span class="px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold">@' + escapeHtml(u) + '</span>';
-          }).join('');
-        } else {
-          likersBox.classList.add('hidden');
-          likersList.innerHTML = '';
+      try {
+        const likes = Array.isArray(n.likes) ? n.likes : [];
+        const liked = currentUser && likes.indexOf(currentUser.username) !== -1;
+        const likeBtn = document.getElementById('story-note-like-btn');
+        if (likeBtn) {
+          likeBtn.innerHTML = '<i class="' + (liked ? 'fas' : 'far') + ' fa-heart text-rose-500"></i> <span id="story-note-likes-count">' + likes.length + '</span>';
         }
-      }
-
-      const repliesBox = document.getElementById('story-note-replies-list');
-      if (repliesBox) {
-        if (!replies.length) {
-          repliesBox.innerHTML = '<p class="text-[10px] text-zinc-400 text-center py-2">لا ردود بعد</p>';
-        } else {
-          repliesBox.innerHTML = replies.map(function(r) {
-            return '<div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl px-2.5 py-1.5">' +
-              '<p class="text-[10px] font-extrabold">' + escapeHtml(r.displayName || r.username || '') + '</p>' +
-              '<p class="text-[11px]">' + escapeHtml(r.text || '') + '</p></div>';
-          }).join('');
+        const replies = Array.isArray(n.replies) ? n.replies : [];
+        const repliesLabel = document.getElementById('story-note-replies-count-label');
+        if (repliesLabel) repliesLabel.textContent = replies.length + ' ردود';
+        const likersBox = document.getElementById('story-note-likers-box');
+        const likersList = document.getElementById('story-note-likers-list');
+        if (likersBox && likersList) {
+          if (currentUser && n.authorUsername === currentUser.username && likes.length) {
+            likersBox.classList.remove('hidden');
+            likersList.innerHTML = likes.map(function(u) {
+              return '<span class="px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold">@' + escapeHtml(u) + '</span>';
+            }).join('');
+          } else {
+            likersBox.classList.add('hidden');
+            likersList.innerHTML = '';
+          }
         }
+        const repliesBox = document.getElementById('story-note-replies-list');
+        if (repliesBox) {
+          if (!replies.length) {
+            repliesBox.innerHTML = '<p class="text-[10px] text-zinc-400 text-center py-2">لا ردود بعد</p>';
+          } else {
+            repliesBox.innerHTML = replies.map(function(r) {
+              return '<div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl px-2.5 py-1.5">' +
+                '<p class="text-[10px] font-extrabold">' + escapeHtml(r.displayName || r.username || '') + '</p>' +
+                '<p class="text-[11px]">' + escapeHtml(r.text || '') + '</p></div>';
+            }).join('');
+          }
+        }
+      } catch (e) {
+        console.warn('note extras', e);
       }
 
       const modal = document.getElementById('story-note-view-modal');
       if (!modal) {
-        showToast('نافذة الملاحظة غير موجودة في الصفحة');
+        showToast('نافذة الملاحظة غير موجودة');
         return;
       }
+      // انقل النافذة إلى body حتى لا تحجبها طبقات التطبيق
+      try {
+        if (modal.parentElement !== document.body) {
+          document.body.appendChild(modal);
+        }
+      } catch (e) {}
       modal.classList.remove('hidden');
-      modal.style.cssText = 'display:flex !important; z-index:300; position:fixed; inset:0;';
+      modal.style.setProperty('display', 'flex', 'important');
+      modal.style.setProperty('position', 'fixed', 'important');
+      modal.style.setProperty('inset', '0', 'important');
+      modal.style.setProperty('z-index', '99999', 'important');
+      modal.style.setProperty('align-items', 'flex-end', 'important');
+      modal.style.setProperty('justify-content', 'center', 'important');
+      modal.style.setProperty('background', 'rgba(0,0,0,0.6)', 'important');
+      modal.style.setProperty('padding', '12px', 'important');
     };
+
+    // تفويض عام: أي فقاعة ملاحظة في الصفحة
+    if (!window._noteBubbleDelegateBound) {
+      window._noteBubbleDelegateBound = true;
+      document.addEventListener('click', function(ev) {
+        const bubble = ev.target && ev.target.closest && ev.target.closest('.story-note-bubble');
+        if (!bubble) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const nid = bubble.getAttribute('data-note-id');
+        if (nid) window.openStoryNoteView(nid);
+      }, true);
+      document.addEventListener('click', function(ev) {
+        const hit = ev.target && ev.target.closest && ev.target.closest('[data-action="view-note"]');
+        if (!hit) return;
+        if (ev.target.closest && ev.target.closest('.story-note-bubble')) return;
+        const nid = hit.getAttribute('data-note-id');
+        if (nid) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          window.openStoryNoteView(nid);
+        }
+      }, true);
+    }
 
 window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
       if (!currentUser || !activeStoryNoteId) return;
@@ -10139,6 +10217,10 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
       el.classList.add('hidden');
       if (id === 'story-note-view-modal') {
         el.style.display = '';
+        el.style.removeProperty('display');
+        el.style.removeProperty('z-index');
+        el.style.removeProperty('position');
+        el.style.removeProperty('inset');
         activeStoryNoteId = null;
       }
       if (id === 'story-viewer-modal') {
