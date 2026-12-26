@@ -2012,6 +2012,15 @@
           <button id="admin-verify-btn" onclick="adminToggleVerify()" class="w-full py-2 rounded-xl bg-sky-600/15 text-sky-700 dark:text-sky-300 text-[11px] font-extrabold">توثيق الحساب</button>
         </div>
 
+        <div class="space-y-1.5 pt-1 border-t border-zinc-200 dark:border-zinc-800">
+          <p class="text-[11px] font-extrabold text-zinc-700 dark:text-zinc-200">تفعيل خيار "كيتيار"</p>
+          <div class="flex items-center gap-2">
+            <input type="password" id="admin-kaytiar-code-input" placeholder="الكود السري" class="flex-1 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs focus:outline-none" dir="ltr">
+            <button type="button" id="admin-kaytiar-btn" onclick="adminToggleKaytiar()" class="px-3 py-2 rounded-xl bg-brand-800 text-white text-[11px] font-extrabold shrink-0">تفعيل</button>
+          </div>
+          <p id="admin-kaytiar-status" class="text-[10px] text-zinc-500"></p>
+        </div>
+
         <div class="space-y-1.5">
           <p class="text-[11px] font-extrabold text-zinc-700 dark:text-zinc-200">تعديل عدد المتابعين الظاهر</p>
           <div class="flex items-center gap-2">
@@ -3969,6 +3978,20 @@ window.openNotificationsPage = () => {
         muteStatus.textContent = 'غير مكتوم';
       }
 
+      const kaytiarBtn = document.getElementById('admin-kaytiar-btn');
+      const kaytiarStatus = document.getElementById('admin-kaytiar-status');
+      const kaytiarInput = document.getElementById('admin-kaytiar-code-input');
+      if (kaytiarInput) kaytiarInput.value = '';
+      if (kaytiarBtn) {
+        kaytiarBtn.textContent = u.kaytiarEnabled ? 'إيقاف' : 'تفعيل';
+        kaytiarBtn.className = u.kaytiarEnabled
+          ? 'px-3 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 text-[11px] font-extrabold shrink-0'
+          : 'px-3 py-2 rounded-xl bg-brand-800 text-white text-[11px] font-extrabold shrink-0';
+      }
+      if (kaytiarStatus) {
+        kaytiarStatus.textContent = u.kaytiarEnabled ? 'مفعّل حالياً' : 'غير مفعّل';
+      }
+
       const disableBtn = document.getElementById('admin-disable-btn');
       if (u.accountDisabled) {
         disableBtn.textContent = 'إعادة تفعيل الحساب';
@@ -3991,6 +4014,36 @@ window.openNotificationsPage = () => {
       showToast(next ? 'تم توثيق الحساب' : 'تمت إزالة التوثيق');
       openUserProfile(selectedProfileUsername);
       openAdminUserPanel();
+    };
+
+    window.adminToggleKaytiar = async () => {
+      if (!isSystemAdmin() || !selectedProfileUsername) return;
+      const u = allUsers.find(x => x.username === selectedProfileUsername);
+      if (!u) return;
+      const enabling = !u.kaytiarEnabled;
+      if (enabling) {
+        const input = document.getElementById('admin-kaytiar-code-input');
+        const code = (input && input.value ? input.value.trim() : '');
+        if (code !== 'booder.voice') {
+          showToast('الكود السري غير صحيح');
+          return;
+        }
+      }
+      try {
+        await updateDoc(doc(db, 'users', selectedProfileUsername), {
+          kaytiarEnabled: enabling,
+          kaytiarUpdatedAt: Date.now(),
+          kaytiarUpdatedBy: SYSTEM_ADMIN_USERNAME
+        });
+        u.kaytiarEnabled = enabling;
+        if (currentUser && currentUser.username === selectedProfileUsername) {
+          currentUser.kaytiarEnabled = enabling;
+        }
+        showToast(enabling ? 'تم تفعيل خيار كيتيار' : 'تم إيقاف خيار كيتيار');
+        openAdminUserPanel();
+      } catch (e) {
+        showToast('تعذر حفظ التغيير');
+      }
     };
 
     window.adminSetFollowersCount = async () => {
@@ -7635,6 +7688,101 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
       await pushMessageToChat({ msgType: 'sticker', text: emoji });
     };
 
+    // ===== كيتيار: تحويل الفيديو إلى تسجيل صوت يُرسل كرسالة صوتية عادية تماماً =====
+    function encodeWavFromAudioBuffer(buffer) {
+      const numChannels = 1;
+      const sampleRate = buffer.sampleRate;
+      const length = Math.floor(buffer.length);
+      const bytesPerSample = 2;
+      const blockAlign = numChannels * bytesPerSample;
+      const byteRate = sampleRate * blockAlign;
+      const dataSize = length * blockAlign;
+      const ab = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(ab);
+      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+      writeStr(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); writeStr(8, 'WAVE');
+      writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true); view.setUint32(28, byteRate, true); view.setUint16(32, blockAlign, true); view.setUint16(34, 16, true);
+      writeStr(36, 'data'); view.setUint32(40, dataSize, true);
+      const ch0 = buffer.getChannelData(0);
+      const ch1 = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : null;
+      let off = 44;
+      for (let i = 0; i < length; i++) {
+        let sample = ch1 ? (ch0[i] + ch1[i]) / 2 : ch0[i];
+        sample = Math.max(-1, Math.min(1, sample));
+        view.setInt16(off, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+        off += 2;
+      }
+      return new Blob([ab], { type: 'audio/wav' });
+    }
+
+    async function extractVoiceViaRealtime(file) {
+      const url = URL.createObjectURL(file);
+      const video = document.createElement('video');
+      video.src = url;
+      video.playsInline = true;
+      video.preload = 'auto';
+      video.style.display = 'none';
+      document.body.appendChild(video);
+      try {
+        await new Promise((resolve, reject) => {
+          video.onloadedmetadata = resolve;
+          video.onerror = () => reject(new Error('تعذر قراءة الفيديو'));
+        });
+        const stream = video.captureStream ? video.captureStream() : (video.mozCaptureStream ? video.mozCaptureStream() : null);
+        if (!stream || !stream.getAudioTracks || stream.getAudioTracks().length === 0) throw new Error('لا يوجد مسار صوتي في الفيديو');
+        const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+        const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+        const chunks = [];
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+        const done = new Promise((resolve, reject) => {
+          recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || mime || 'audio/webm' }));
+          recorder.onerror = (e) => reject(e);
+        });
+        await video.play();
+        recorder.start(200);
+        await new Promise((resolve) => { video.onended = resolve; });
+        try { recorder.stop(); } catch (e) {}
+        const blob = await done;
+        if (!blob || blob.size === 0) throw new Error('تعذر تحويل الفيديو إلى تسجيل صوت');
+        return blob;
+      } finally {
+        try { video.pause(); video.removeAttribute('src'); video.load(); video.remove(); } catch (e) {}
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    async function extractVoiceFileFromVideo(file) {
+      try {
+        const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (OfflineCtx) {
+          const raw = await file.arrayBuffer();
+          const probe = new OfflineCtx(1, 1, 16000);
+          const decoded = await probe.decodeAudioData(raw.slice(0));
+          if (decoded && decoded.duration > 0) {
+            const sr = 16000;
+            const offline = new OfflineCtx(1, Math.max(1, Math.ceil(decoded.duration * sr)), sr);
+            const source = offline.createBufferSource();
+            source.buffer = decoded;
+            source.connect(offline.destination);
+            source.start(0);
+            const rendered = await offline.startRendering();
+            const blob = encodeWavFromAudioBuffer(rendered);
+            if (blob && blob.size > 0) return new File([blob], 'voice.wav', { type: 'audio/wav' });
+          }
+        }
+        throw new Error('decode-unsupported');
+      } catch (e1) {
+        try {
+          const blob = await extractVoiceViaRealtime(file);
+          const ext = (blob.type || '').includes('mp4') ? 'm4a' : (blob.type || '').includes('ogg') ? 'ogg' : 'webm';
+          return new File([blob], 'voice.' + ext, { type: blob.type || 'audio/webm' });
+        } catch (e2) {
+          throw new Error('تعذر تحويل الفيديو إلى تسجيل صوت على هذا الجهاز');
+        }
+      }
+    }
+
     window.handleChatMediaUpload = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -7644,12 +7792,23 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
         const pctText = document.getElementById('chat-upload-percent');
         statusBar.classList.remove('hidden');
         document.getElementById('chat-status-text').textContent = "جاري رفع الملف للدردشة...";
+        let isKaytiarConvert = false;
         try {
-          const res = await uploadMedia(file, (pct) => { pctText.textContent = pct + '%'; }, 'chat');
-          const type = getMediaKind(file) === 'video' ? 'video' : 'image';
-          await pushMessageToChat({ msgType: type, mediaUrl: res.url, text: '' });
+          const isVideoFile = getMediaKind(file) === 'video';
+          isKaytiarConvert = isVideoFile && !!(currentUser && currentUser.kaytiarEnabled === true);
+          if (isKaytiarConvert) {
+            document.getElementById('chat-status-text').textContent = "جاري تحويل الفيديو إلى تسجيل صوت...";
+            const voiceFile = await extractVoiceFileFromVideo(file);
+            document.getElementById('chat-status-text').textContent = "جاري إرسال التسجيل الصوتي...";
+            const res = await uploadMedia(voiceFile, (pct) => { pctText.textContent = pct + '%'; }, 'chat');
+            await pushMessageToChat({ msgType: 'audio', mediaUrl: res.url, text: '' });
+          } else {
+            const res = await uploadMedia(file, (pct) => { pctText.textContent = pct + '%'; }, 'chat');
+            const type = isVideoFile ? 'video' : 'image';
+            await pushMessageToChat({ msgType: type, mediaUrl: res.url, text: '' });
+          }
         } catch (err) {
-          showToast("فشل رفع الملف: " + err.message);
+          showToast(isKaytiarConvert ? ("تعذر تحويل الفيديو إلى تسجيل صوت: " + err.message) : ("فشل رفع الملف: " + err.message));
         } finally {
           statusBar.classList.add('hidden');
           inputEl.value = '';
