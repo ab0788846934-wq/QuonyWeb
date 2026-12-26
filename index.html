@@ -285,6 +285,82 @@
       -webkit-line-clamp: unset;
       overflow: visible;
     }
+    .media-carousel {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 0.75rem;
+      background: #000;
+    }
+    .media-carousel-track {
+      display: flex;
+      width: 100%;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .media-carousel-track::-webkit-scrollbar { display: none; }
+    .media-carousel-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+    .media-carousel-slide img,
+    .media-carousel-slide video {
+      width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .media-carousel-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.45);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      border: none;
+      font-size: 12px;
+    }
+    .media-carousel-btn.prev { right: 8px; }
+    .media-carousel-btn.next { left: 8px; }
+    .media-carousel-dots {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4px;
+      z-index: 5;
+    }
+    .media-carousel-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.45);
+    }
+    .media-carousel-dots span.active {
+      background: #64DCA4;
+      width: 14px;
+    }
+    .media-carousel.cut-mode { height: 100%; }
+    .media-carousel.cut-mode .media-carousel-slide { height: 100%; }
+    .media-carousel.cut-mode .media-carousel-slide img {
+      height: 100%;
+      object-fit: contain;
+    }
     .caption-more-btn {
       color: #64DCA4;
       font-weight: 800;
@@ -1424,9 +1500,9 @@
           <label for="create-file-input" class="cursor-pointer block">
             <i class="fas fa-cloud-upload-alt text-2xl text-brand-700 mb-2"></i>
             <p id="create-file-label" class="text-[11px] font-bold text-zinc-600 dark:text-zinc-300">اضغط لاختيار صورة أو فيديو</p>
-            <p class="text-[10px] text-zinc-400 mt-1">بعد الاختيار ستظهر المعاينة هنا</p>
+            <p class="text-[10px] text-zinc-400 mt-1">يمكنك اختيار عدة صور — أو فيديو واحد</p>
           </label>
-          <input type="file" id="create-file-input" accept="image/*,video/*" class="hidden" onchange="handleCreateFileSelect(event)">
+          <input type="file" id="create-file-input" accept="image/*,video/*" class="hidden" multiple onchange="handleCreateFileSelect(event)">
         </div>
         <div id="create-preview-box" class="hidden rounded-3xl overflow-hidden bg-black border border-zinc-200 dark:border-zinc-800 min-h-[220px] flex items-center justify-center"></div>
         <button type="button" id="create-next-btn" onclick="goCreateFlowStep2()" class="w-full py-3 rounded-2xl bg-brand-800 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md transition">التالي</button>
@@ -2147,6 +2223,7 @@
     let pendingCollabRequest = null;
     let activeVoiceAudio = null;
     let selectedCreateFile = null;
+    let selectedCreateFiles = [];
     let regAvatarBase64 = "";
     let mediaRecorder = null;
     let audioChunks = [];
@@ -6147,13 +6224,28 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       if (!target) return;
       replyingToMessage = {
         id: target.id,
+        senderUsername: target.senderUsername || '',
         senderName: resolveUserProfile(target.senderUsername, target).displayName,
-        text: target.text || (target.msgType === 'image' ? 'صورة' : target.msgType === 'video' ? 'فيديو' : target.msgType === 'audio' ? 'رسالة صوتية' : 'ملصق')
+        text: target.text || (target.msgType === 'image' ? 'صورة' : target.msgType === 'video' ? 'فيديو' : target.msgType === 'audio' ? 'رسالة صوتية' : target.msgType === 'music' ? 'موسيقى' : 'ملصق'),
+        isDerAi: !!(target.isDerAi || target.senderUsername === DERAI_USERNAME)
       };
       document.getElementById('reply-target-name').textContent = replyingToMessage.senderName;
       document.getElementById('reply-target-text').textContent = replyingToMessage.text;
       document.getElementById('reply-preview-bar').classList.remove('hidden');
-      document.getElementById('chat-text-input').focus();
+      const input = document.getElementById('chat-text-input');
+      if (input) {
+        if (replyingToMessage.isDerAi) {
+          const mention = '@' + DERAI_USERNAME + ' ';
+          if ((input.value || '').indexOf('@' + DERAI_USERNAME) === -1) {
+            input.value = mention + String(input.value || '').replace(/^@\S+\s*/, '');
+          }
+        }
+        input.focus();
+        try {
+          const len = input.value.length;
+          input.setSelectionRange(len, len);
+        } catch (e) {}
+      }
     };
 
     window.cancelReply = () => {
@@ -7920,6 +8012,7 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
     window.startCreateFlow = (type) => {
       createType = type || 'post';
       selectedCreateFile = null;
+      selectedCreateFiles = [];
       selectedCollaborator = null;
       closePublishHub();
       const titleMap = { cut: 'نشر Cut', post: 'نشر منشور', story: 'نشر قصة' };
@@ -8032,37 +8125,152 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
     };
 
 
-    window.handleCreateFileSelect = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+        window.handleCreateFileSelect = (e) => {
+      const files = Array.from((e.target && e.target.files) || []);
+      if (!files.length) return;
       requestMediaPolicyConfirm(() => {
-        selectedCreateFile = file;
-        document.getElementById('create-file-label').textContent = `تم اختيار: ${file.name}`;
+        const images = files.filter(f => (f.type || '').startsWith('image'));
+        const videos = files.filter(f => (f.type || '').startsWith('video'));
+        if (videos.length && images.length) {
+          showToast('اختر صوراً متعددة أو فيديو واحد فقط');
+          e.target.value = '';
+          return;
+        }
+        if (videos.length > 1) {
+          showToast('يمكن نشر فيديو واحد فقط في المرة');
+          e.target.value = '';
+          return;
+        }
+        selectedCreateFiles = videos.length ? videos.slice(0, 1) : images.slice(0, 12);
+        selectedCreateFile = selectedCreateFiles[0] || null;
+        const label = document.getElementById('create-file-label');
+        if (label) {
+          label.textContent = selectedCreateFiles.length > 1
+            ? ('تم اختيار ' + selectedCreateFiles.length + ' صور')
+            : ('تم اختيار: ' + (selectedCreateFile && selectedCreateFile.name || ''));
+        }
         const box = document.getElementById('create-preview-box');
         if (box) {
           box.classList.remove('hidden');
-          const url = URL.createObjectURL(file);
-          const isVideo = (file.type || '').startsWith('video');
-          box.innerHTML = isVideo
-            ? `<video src="${url}" controls playsinline class="w-full max-h-[50vh] object-contain bg-black"></video>`
-            : `<img src="${url}" class="w-full max-h-[50vh] object-contain">`;
+          if (selectedCreateFiles.length > 1) {
+            const slides = selectedCreateFiles.map(function(f) {
+              const url = URL.createObjectURL(f);
+              return '<div class="media-carousel-slide"><img src="' + url + '" class="w-full max-h-[50vh] object-contain"></div>';
+            }).join('');
+            const cid = 'create-preview-carousel';
+            box.innerHTML = '<div class="media-carousel" id="' + cid + '" data-carousel-count="' + selectedCreateFiles.length + '">' +
+              '<div class="media-carousel-track" id="' + cid + '-track">' + slides + '</div>' +
+              '<button type="button" class="media-carousel-btn prev" onclick="scrollMediaCarousel(\'' + cid + '\',-1)"><i class="fas fa-chevron-right"></i></button>' +
+              '<button type="button" class="media-carousel-btn next" onclick="scrollMediaCarousel(\'' + cid + '\',1)"><i class="fas fa-chevron-left"></i></button>' +
+              '<div class="media-carousel-dots" id="' + cid + '-dots"></div></div>';
+            initMediaCarouselDots(cid, selectedCreateFiles.length);
+          } else if (selectedCreateFile) {
+            const file = selectedCreateFile;
+            const url = URL.createObjectURL(file);
+            const isVideo = (file.type || '').startsWith('video');
+            box.innerHTML = isVideo
+              ? '<video src="' + url + '" controls playsinline class="w-full max-h-[50vh] object-contain bg-black"></video>'
+              : '<img src="' + url + '" class="w-full max-h-[50vh] object-contain">';
+          }
         }
       });
     };
 
-    window.submitCreateContent = async () => {
+    window.scrollMediaCarousel = function scrollMediaCarousel(carouselId, dir) {
+      const track = document.getElementById(carouselId + '-track');
+      if (!track) return;
+      const w = track.clientWidth || 1;
+      track.scrollBy({ left: dir * -w, behavior: 'smooth' });
+      setTimeout(function() { updateMediaCarouselDots(carouselId); }, 280);
+    };
+
+    window.initMediaCarouselDots = function initMediaCarouselDots(carouselId, count) {
+      const dots = document.getElementById(carouselId + '-dots');
+      if (!dots) return;
+      dots.innerHTML = Array.from({ length: count }).map(function(_, i) {
+        return '<span class="' + (i === 0 ? 'active' : '') + '"></span>';
+      }).join('');
+      const track = document.getElementById(carouselId + '-track');
+      if (track && !track._dotsBound) {
+        track._dotsBound = true;
+        track.addEventListener('scroll', function() { updateMediaCarouselDots(carouselId); }, { passive: true });
+      }
+    };
+
+    window.updateMediaCarouselDots = function updateMediaCarouselDots(carouselId) {
+      const track = document.getElementById(carouselId + '-track');
+      const dots = document.getElementById(carouselId + '-dots');
+      if (!track || !dots) return;
+      const w = track.clientWidth || 1;
+      const idx = Math.round(Math.abs(track.scrollLeft) / w);
+      dots.querySelectorAll('span').forEach(function(s, i) { s.classList.toggle('active', i === idx); });
+    };
+
+    function getItemMediaUrls(item) {
+      if (!item) return [];
+      if (Array.isArray(item.mediaUrls) && item.mediaUrls.length) return item.mediaUrls.filter(Boolean);
+      if (item.mediaUrl) return [item.mediaUrl];
+      return [];
+    }
+
+    function buildMediaCarouselHtml(urls, options) {
+      options = options || {};
+      const maxH = options.maxH || '18rem';
+      const cutMode = !!options.cutMode;
+      const cutId = options.cutId || '';
+      const isVideo = !!options.isVideo;
+      if (!urls || !urls.length) return '';
+      if (urls.length === 1) {
+        const u = urls[0];
+        if (cutMode) {
+          if (isVideo) {
+            return '<video src="' + u + '" onclick="handleCutVideoClick(this, event)" ondblclick="handleCutDoubleTap(\'' + cutId + '\', this.closest(\'.cut-snap-item\'), event)" class="cut-video-player w-full h-full object-contain bg-black" loop playsinline></video>';
+          }
+          return '<img src="' + u + '" onclick="handleCutImageClick(this, event)" ondblclick="handleCutDoubleTap(\'' + cutId + '\', this.closest(\'.cut-snap-item\'), event)" class="w-full h-full object-contain bg-black">';
+        }
+        if (isVideo) {
+          return '<video src="' + u + '" controls playsinline onclick="event.stopPropagation(); openMediaLightbox(\'' + u + '\', \'video\')" class="w-full rounded-xl max-h-72 bg-black mt-2 cursor-pointer"></video>';
+        }
+        return '<img src="' + u + '" onclick="event.stopPropagation(); openMediaLightbox(\'' + u + '\', \'image\')" class="w-full rounded-xl max-h-72 object-cover mt-2 cursor-pointer">';
+      }
+      const cid = 'mc_' + Math.random().toString(36).slice(2, 9);
+      const slides = urls.map(function(u) {
+        if (cutMode) {
+          return '<div class="media-carousel-slide"><img src="' + u + '" onclick="handleCutImageClick(this, event)" ondblclick="handleCutDoubleTap(\'' + cutId + '\', this.closest(\'.cut-snap-item\'), event)" class="w-full h-full object-contain bg-black"></div>';
+        }
+        return '<div class="media-carousel-slide" style="max-height:' + maxH + '"><img src="' + u + '" onclick="event.stopPropagation(); openMediaLightbox(\'' + u + '\', \'image\')" class="w-full object-contain cursor-pointer" style="max-height:' + maxH + '"></div>';
+      }).join('');
+      return '<div class="media-carousel ' + (cutMode ? 'cut-mode h-full' : 'mt-2') + '" id="' + cid + '" data-carousel-count="' + urls.length + '">' +
+        '<div class="media-carousel-track" id="' + cid + '-track">' + slides + '</div>' +
+        '<button type="button" class="media-carousel-btn prev" onclick="event.stopPropagation(); scrollMediaCarousel(\'' + cid + '\',-1)"><i class="fas fa-chevron-right"></i></button>' +
+        '<button type="button" class="media-carousel-btn next" onclick="event.stopPropagation(); scrollMediaCarousel(\'' + cid + '\',1)"><i class="fas fa-chevron-left"></i></button>' +
+        '<div class="media-carousel-dots" id="' + cid + '-dots"></div></div>';
+    }
+
+    function hydrateMediaCarousels(root) {
+      const scope = root || document;
+      scope.querySelectorAll('.media-carousel[data-carousel-count]').forEach(function(el) {
+        const id = el.id;
+        const count = parseInt(el.getAttribute('data-carousel-count') || '0', 10) || 0;
+        if (id && count) {
+          try { initMediaCarouselDots(id, count); } catch (e) {}
+        }
+      });
+    }
+
+window.submitCreateContent = async () => {
       const caption = document.getElementById('create-caption').value.trim();
       const btn = document.getElementById('publish-btn');
 
-      if (createType === 'cut' && !selectedCreateFile) {
-        showToast("يرجى اختيار فيديو لنشره في Cuts");
+      if (createType === 'cut' && !selectedCreateFile && !(selectedCreateFiles && selectedCreateFiles.length)) {
+        showToast("يرجى اختيار صورة أو فيديو لنشره في Cuts");
         return;
       }
       if (createType === 'story' && !selectedCreateFile) {
         showToast("يرجى اختيار صورة أو فيديو للقصة");
         return;
       }
-      if (createType === 'post' && !caption && !selectedCreateFile) {
+      if (createType === 'post' && !caption && !selectedCreateFile && !(selectedCreateFiles && selectedCreateFiles.length)) {
         showToast("اكتب نصاً أو اختر ملفاً للنشر");
         return;
       }
@@ -8074,24 +8282,42 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
 
       try {
         let mediaUrl = '';
+        let mediaUrls = [];
         let mediaType = 'none';
 
-        if (selectedCreateFile) {
+        const filesToUpload = (selectedCreateFiles && selectedCreateFiles.length)
+          ? selectedCreateFiles
+          : (selectedCreateFile ? [selectedCreateFile] : []);
+
+        if (filesToUpload.length) {
           progBox.classList.remove('hidden');
-          const res = await uploadMedia(selectedCreateFile, (pct) => {
-            progBar.style.width = pct + '%';
-            progPct.textContent = pct + '%';
-          });
-          mediaUrl = res.url;
-          mediaType = getMediaKind(selectedCreateFile) === 'video' ? 'video' : 'image';
+          const total = filesToUpload.length;
+          for (let fi = 0; fi < total; fi++) {
+            const file = filesToUpload[fi];
+            const res = await uploadMedia(file, (pct) => {
+              const overall = Math.round(((fi + pct / 100) / total) * 100);
+              progBar.style.width = overall + '%';
+              progPct.textContent = overall + '%';
+            });
+            if (res && res.url) mediaUrls.push(res.url);
+          }
+          mediaUrl = mediaUrls[0] || '';
+          mediaType = getMediaKind(filesToUpload[0]) === 'video' ? 'video' : 'image';
         }
 
         if (createType === 'cut') {
+          if (!mediaUrl) {
+            showToast('يرجى اختيار صورة أو فيديو لـ Cuts');
+            btn.disabled = false;
+            return;
+          }
           const cutHashtags = extractHashtags(caption);
           const musicName = (document.getElementById('create-music-name')?.value || '').trim();
           const cutPayload = {
             msgType: mediaType === 'video' ? 'video' : 'image',
             mediaUrl,
+            mediaUrls: mediaUrls.length > 1 ? mediaUrls : [],
+            mediaType: mediaType,
             text: caption,
             hashtags: cutHashtags,
             musicName: musicName || '',
@@ -8140,6 +8366,7 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
             authorAvatar: currentUser.avatar,
             caption,
             mediaUrl,
+            mediaUrls: mediaUrls.length > 1 ? mediaUrls : [],
             mediaType,
             musicName: musicName || '',
             collaborators: [],
@@ -8444,6 +8671,7 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
       }
 
       renderedCutsSignature = nextSignature;
+      try { hydrateMediaCarousels(container); } catch (e) {}
 
       container.innerHTML = orderedCuts.map((cut, index) => {
         const realCutId = cut._realCutId || cut.id;
@@ -8471,10 +8699,14 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
 
         return `
           <div data-cut-id="${cut.id}" data-real-cut-id="${realCutId}" class="w-full h-[100dvh] cut-snap-item relative bg-black flex items-center justify-center overflow-hidden">
-            ${isVideo
-              ? `<video src="${cut.mediaUrl}" onclick="handleCutVideoClick(this, event)" ondblclick="handleCutDoubleTap('${realCutId}', this.closest('.cut-snap-item'), event)" class="cut-video-player w-full h-full object-contain bg-black" loop playsinline ${index === 0 ? 'autoplay' : ''}></video>`
-              : `<img src="${cut.mediaUrl}" onclick="handleCutImageClick(this, event)" ondblclick="handleCutDoubleTap('${realCutId}', this.closest('.cut-snap-item'), event)" class="w-full h-full object-contain bg-black">`
-            }
+            ${(() => {
+              const urls = getItemMediaUrls(cut);
+              if (!urls.length) return '';
+              if (isVideo) {
+                return `<video src="${urls[0]}" onclick="handleCutVideoClick(this, event)" ondblclick="handleCutDoubleTap('${realCutId}', this.closest('.cut-snap-item'), event)" class="cut-video-player w-full h-full object-contain bg-black" loop playsinline ${index === 0 ? 'autoplay' : ''}></video>`;
+              }
+              return buildMediaCarouselHtml(urls, { cutMode: true, cutId: realCutId, isVideo: false });
+            })()}
 
             <div class="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none"></div>
 
@@ -8991,10 +9223,14 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
         const liked = (p.likes || []).includes(currentUser.username);
         const isOwner = p.authorUsername === currentUser.username;
         let media = '';
-        if (p.mediaUrl) {
-          media = p.mediaType === 'video'
-            ? `<video src="${p.mediaUrl}" controls playsinline onclick="event.stopPropagation(); openMediaLightbox('${p.mediaUrl}', 'video')" class="w-full rounded-xl max-h-72 bg-black mt-2 cursor-pointer"></video>`
-            : `<img src="${p.mediaUrl}" onclick="event.stopPropagation(); openMediaLightbox('${p.mediaUrl}', 'image')" class="w-full rounded-xl max-h-72 object-cover mt-2 cursor-pointer">`;
+        {
+          const urls = getItemMediaUrls(p);
+          if (urls.length) {
+            media = buildMediaCarouselHtml(urls, {
+              isVideo: p.mediaType === 'video' || p.msgType === 'video',
+              maxH: '18rem'
+            });
+          }
         }
         return `
           <div class="bg-white dark:bg-zinc-900 p-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 space-y-2">
@@ -9031,6 +9267,8 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
     };
 
     // ==================== الأصدقاء والقصص والجروبات الخاصة ====================
+      try { hydrateMediaCarousels(box); } catch (e) {}
+
     function renderStoriesBar() {
       const bar = document.getElementById('stories-bar');
       if (!bar) return;
@@ -9038,8 +9276,9 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
 
       const noteBubble = (note) => {
         if (!note || !note.id) return '';
+        const nid = String(note.id).replace(/"/g, '').replace(/'/g, '');
         const t = escapeHtml((note.text || '').slice(0, 18)) + ((note.text || '').length > 18 ? '…' : '');
-        return `<button type="button" class="story-note-bubble" data-note-id="${String(note.id).replace(/"/g, '')}">${t}</button>`;
+        return `<button type="button" class="story-note-bubble" data-note-id="${nid}" onclick="event.preventDefault();event.stopPropagation();window.openStoryNoteView('${nid}')">${t}</button>`;
       };
 
       const addBtn = `
