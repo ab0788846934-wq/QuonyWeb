@@ -1507,6 +1507,16 @@
           </label>
           <input type="file" id="create-file-input" accept="image/*,video/*" class="hidden" multiple onchange="handleCreateFileSelect(event)">
         </div>
+        <div id="create-add-more-wrap" class="hidden flex items-center gap-2">
+          <button type="button" id="create-add-more-btn" onclick="addMoreCreateFiles()" class="flex-1 py-2.5 rounded-2xl bg-brand-800/10 border border-brand-800/30 text-brand-800 dark:text-emerald-300 font-extrabold text-xs flex items-center justify-center gap-1.5">
+            <i class="fas fa-plus-circle"></i> إضافة المزيد من الصور
+          </button>
+          <span id="create-files-count" class="text-[10px] font-bold text-zinc-500 shrink-0"></span>
+        </div>
+        <div id="create-order-bar" class="hidden bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-2.5 space-y-2">
+          <p class="text-[10px] font-extrabold text-zinc-600 dark:text-zinc-300">ترتيب الصور — استخدم الأسهم لنقل الصورة، واضغط × للحذف</p>
+          <div id="create-order-list" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
         <div id="create-preview-box" class="hidden rounded-3xl overflow-hidden bg-black border border-zinc-200 dark:border-zinc-800 min-h-[220px] flex items-center justify-center"></div>
         <button type="button" id="create-next-btn" onclick="goCreateFlowStep2()" class="w-full py-3 rounded-2xl bg-brand-800 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md transition">التالي</button>
       </div>
@@ -7541,25 +7551,34 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
               '<button type="button" onclick="closeStoryNoteOverlay()" style="width:32px;height:32px;border-radius:50%;background:#f4f4f5;border:none;font-size:14px">✕</button>' +
             '</div>' +
           '</div>' +
-          '<p id="story-note-view-text" style="margin:0 0 8px;font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word">' + escapeHtml(n.text || '') + '</p>' +
+          '<p id="story-note-live-text" style="margin:0 0 8px;font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word">' + escapeHtml(n.text || '') + '</p>' +
           '<div id="story-note-view-music">' + musicHtml + '</div>' +
           '<div style="display:flex;align-items:center;gap:12px;margin:12px 0">' +
-            '<button type="button" id="story-note-like-btn" onclick="toggleStoryNoteLike()" style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#f4f4f5;border:none;font-size:12px;font-weight:800">' +
+            '<button type="button" id="story-note-live-like-btn" onclick="toggleStoryNoteLike()" style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#f4f4f5;border:none;font-size:12px;font-weight:800">' +
               '<i class="' + (liked ? 'fas' : 'far') + ' fa-heart" style="color:#f43f5e"></i> <span id="story-note-likes-count">' + likes.length + '</span>' +
             '</button>' +
             '<span id="story-note-replies-count-label" style="font-size:11px;color:#a1a1aa">' + replies.length + ' ردود</span>' +
           '</div>' +
-          '<div id="story-note-replies-list" style="border-top:1px solid #f4f4f5;padding-top:8px;max-height:30vh;overflow:auto">' + repliesHtml + '</div>' +
+          '<div id="story-note-live-replies-list" style="border-top:1px solid #f4f4f5;padding-top:8px;max-height:30vh;overflow:auto">' + repliesHtml + '</div>' +
           '<div style="display:flex;gap:8px;margin-top:10px;border-top:1px solid #f4f4f5;padding-top:10px">' +
-            '<input type="text" id="story-note-reply-input" placeholder="اكتب رداً..." maxlength="300" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid #e4e4e7;font-size:13px;outline:none;background:#fafafa">' +
+            '<input type="text" id="story-note-live-reply-input" placeholder="اكتب رداً..." maxlength="300" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid #e4e4e7;font-size:13px;outline:none;background:#fafafa">' +
             '<button type="button" onclick="sendStoryNoteReply()" style="padding:10px 14px;border-radius:12px;background:#10b981;color:#fff;border:none;font-size:12px;font-weight:800">رد</button>' +
           '</div>' +
         '</div>';
 
-      // إغلاق عند الضغط على الخلفية فقط
+      // إغلاق عند الضغط على الخلفية فقط — مع حماية من أحداث الفتح نفسها
       ov.addEventListener('click', function(ev) {
         if (ev.target === ov) window.closeStoryNoteOverlay();
       });
+      ov.addEventListener('touchend', function(ev) {
+        if (ev.target === ov) window.closeStoryNoteOverlay();
+      }, { passive: true });
+      ov.addEventListener('pointerup', function(ev) {
+        if (ev.target === ov) window.closeStoryNoteOverlay();
+      });
+      ov.addEventListener('click', function(ev) { ev.stopPropagation(); }, true);
+      ov.addEventListener('touchend', function(ev) { ev.stopPropagation(); }, true);
+      ov.addEventListener('pointerup', function(ev) { ev.stopPropagation(); }, true);
 
       document.body.appendChild(ov);
 
@@ -7576,6 +7595,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
     if (!window._noteBubbleDelegateBound) {
       window._noteBubbleDelegateBound = true;
       function handleNoteBubbleEvent(ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('#story-note-live-overlay')) return;
         const bubble = ev.target && ev.target.closest && ev.target.closest('.story-note-bubble');
         if (bubble) {
           ev.preventDefault();
@@ -7597,6 +7617,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       }
       document.addEventListener('click', handleNoteBubbleEvent, true);
       document.addEventListener('touchend', function(ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('#story-note-live-overlay')) return;
         // تجنّب السكرول: فقط taps قصيرة على الفقاعة
         const bubble = ev.target && ev.target.closest && ev.target.closest('.story-note-bubble');
         if (!bubble) return;
@@ -7608,7 +7629,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
 
 window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
       if (!currentUser || !activeStoryNoteId) return;
-      const n = (allStoryNotes || []).find(function(x) { return x.id === activeStoryNoteId; });
+      const n = (allStoryNotes || []).find(function(x) { return String(x.id) === String(activeStoryNoteId); }) || (window._allStoryNotesRaw || []).find(function(x) { return String(x.id) === String(activeStoryNoteId); });
       if (!n) return;
       const likes = Array.isArray(n.likes) ? n.likes.slice() : [];
       const has = likes.includes(currentUser.username);
@@ -7624,7 +7645,7 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
 
     window.sendStoryNoteReply = async function sendStoryNoteReply() {
       if (!currentUser || !activeStoryNoteId) return;
-      const input = document.getElementById('story-note-reply-input');
+      const input = document.getElementById('story-note-live-reply-input') || document.getElementById('story-note-reply-input');
       const textVal = (input && input.value || '').trim();
       if (!textVal) return;
       const reply = {
@@ -8221,6 +8242,14 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
         : 'اضغط لاختيار صورة أو فيديو';
       document.getElementById('create-preview-box').classList.add('hidden');
       document.getElementById('create-preview-box').innerHTML = '';
+      const addMoreWrap = document.getElementById('create-add-more-wrap');
+      if (addMoreWrap) addMoreWrap.classList.add('hidden');
+      const orderBar = document.getElementById('create-order-bar');
+      if (orderBar) orderBar.classList.add('hidden');
+      const orderList = document.getElementById('create-order-list');
+      if (orderList) orderList.innerHTML = '';
+      const filesCount = document.getElementById('create-files-count');
+      if (filesCount) filesCount.textContent = '';
       document.getElementById('create-progress-box').classList.add('hidden');
       document.getElementById('create-mention-box').classList.add('hidden');
       document.getElementById('create-collab-selected').textContent = 'لم يتم اختيار متعاون';
@@ -8315,32 +8344,37 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
     };
 
 
-        window.handleCreateFileSelect = (e) => {
-      const files = Array.from((e.target && e.target.files) || []);
-      if (!files.length) return;
-      requestMediaPolicyConfirm(() => {
-        const images = files.filter(f => (f.type || '').startsWith('image'));
-        const videos = files.filter(f => (f.type || '').startsWith('video'));
-        if (videos.length && images.length) {
-          showToast('اختر صوراً متعددة أو فيديو واحد فقط');
-          e.target.value = '';
-          return;
-        }
-        if (videos.length > 1) {
-          showToast('يمكن نشر فيديو واحد فقط في المرة');
-          e.target.value = '';
-          return;
-        }
-        selectedCreateFiles = videos.length ? videos.slice(0, 1) : images.slice(0, 12);
-        selectedCreateFile = selectedCreateFiles[0] || null;
-        const label = document.getElementById('create-file-label');
-        if (label) {
-          label.textContent = selectedCreateFiles.length > 1
-            ? ('تم اختيار ' + selectedCreateFiles.length + ' صور')
-            : ('تم اختيار: ' + (selectedCreateFile && selectedCreateFile.name || ''));
-        }
-        const box = document.getElementById('create-preview-box');
-        if (box) {
+        function renderCreatePreview() {
+          const box = document.getElementById('create-preview-box');
+          const addWrap = document.getElementById('create-add-more-wrap');
+          const orderBar = document.getElementById('create-order-bar');
+          const orderList = document.getElementById('create-order-list');
+          const countEl = document.getElementById('create-files-count');
+          const isMultiImages = (selectedCreateFiles && selectedCreateFiles.length > 1 && (selectedCreateFiles[0].type || '').startsWith('image'));
+          if (addWrap) {
+            addWrap.classList.toggle('hidden', !isMultiImages && !(selectedCreateFiles && selectedCreateFiles.length === 1 && (selectedCreateFiles[0].type || '').startsWith('image') && createType !== 'story'));
+            addWrap.classList.toggle('flex', !!(isMultiImages || (selectedCreateFiles && selectedCreateFiles.length === 1 && (selectedCreateFiles[0].type || '').startsWith('image') && createType !== 'story')));
+          }
+          if (countEl) countEl.textContent = (selectedCreateFiles && selectedCreateFiles.length > 1) ? (selectedCreateFiles.length + ' صور') : '';
+          if (orderBar) orderBar.classList.toggle('hidden', !isMultiImages);
+          if (orderList && isMultiImages) {
+            orderList.innerHTML = selectedCreateFiles.map(function(f, i) {
+              const url = URL.createObjectURL(f);
+              return '<div class="relative shrink-0 w-14 h-14 rounded-xl overflow-hidden border-2 ' + (i === 0 ? 'border-brand-700' : 'border-zinc-200 dark:border-zinc-700') + '">' +
+                '<img src="' + url + '" class="w-full h-full object-cover">' +
+                '<span class="absolute bottom-0 right-0 bg-black/60 text-white text-[9px] font-extrabold px-1 rounded-tl-lg">' + (i + 1) + '</span>' +
+                '<button type="button" onclick="removeCreateFileAt(' + i + ')" class="absolute top-0 left-0 w-5 h-5 bg-red-600 text-white text-[10px] flex items-center justify-center rounded-br-lg"><i class="fas fa-times"></i></button>' +
+                '<button type="button" onclick="moveCreateFile(' + i + ',-1)" class="absolute bottom-0 left-0 w-5 h-5 bg-black/60 text-white text-[9px] flex items-center justify-center"><i class="fas fa-arrow-right"></i></button>' +
+                '<button type="button" onclick="moveCreateFile(' + i + ',1)" class="absolute top-5 left-0 w-5 h-5 bg-black/60 text-white text-[9px] flex items-center justify-center"><i class="fas fa-arrow-left"></i></button>' +
+                '</div>';
+            }).join('');
+          }
+          if (!box) return;
+          if (!selectedCreateFiles || !selectedCreateFiles.length) {
+            box.classList.add('hidden');
+            box.innerHTML = '';
+            return;
+          }
           box.classList.remove('hidden');
           if (selectedCreateFiles.length > 1) {
             const slides = selectedCreateFiles.map(function(f) {
@@ -8363,6 +8397,78 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
               : '<img src="' + url + '" class="w-full max-h-[50vh] object-contain">';
           }
         }
+
+        window.addMoreCreateFiles = () => {
+          const inp = document.getElementById('create-file-input');
+          if (!inp) return;
+          inp.dataset.append = '1';
+          inp.click();
+        };
+
+        window.moveCreateFile = (fromIdx, dir) => {
+          if (!selectedCreateFiles || selectedCreateFiles.length < 2) return;
+          const toIdx = fromIdx + dir;
+          if (toIdx < 0 || toIdx >= selectedCreateFiles.length) return;
+          const tmp = selectedCreateFiles[fromIdx];
+          selectedCreateFiles[fromIdx] = selectedCreateFiles[toIdx];
+          selectedCreateFiles[toIdx] = tmp;
+          selectedCreateFile = selectedCreateFiles[0] || null;
+          renderCreatePreview();
+        };
+
+        window.removeCreateFileAt = (idx) => {
+          if (!selectedCreateFiles) return;
+          selectedCreateFiles.splice(idx, 1);
+          selectedCreateFile = selectedCreateFiles[0] || null;
+          const label = document.getElementById('create-file-label');
+          if (label) {
+            label.textContent = selectedCreateFiles.length > 1
+              ? ('تم اختيار ' + selectedCreateFiles.length + ' صور')
+              : (selectedCreateFile ? ('تم اختيار: ' + (selectedCreateFile.name || '')) : 'اضغط لاختيار صورة أو فيديو');
+          }
+          renderCreatePreview();
+        };
+
+        window.handleCreateFileSelect = (e) => {
+      const files = Array.from((e.target && e.target.files) || []);
+      if (!files.length) return;
+      const isAppend = !!(e.target && e.target.dataset && e.target.dataset.append === '1');
+      try { if (e.target && e.target.dataset) delete e.target.dataset.append; } catch (err) {}
+      requestMediaPolicyConfirm(() => {
+        const images = files.filter(f => (f.type || '').startsWith('image'));
+        const videos = files.filter(f => (f.type || '').startsWith('video'));
+        if (videos.length && images.length) {
+          showToast('اختر صوراً متعددة أو فيديو واحد فقط');
+          e.target.value = '';
+          return;
+        }
+        if (videos.length > 1) {
+          showToast('يمكن نشر فيديو واحد فقط في المرة');
+          e.target.value = '';
+          return;
+        }
+        if (isAppend) {
+          if (videos.length) {
+            showToast('عند إضافة صور إضافية اختر صوراً فقط');
+            e.target.value = '';
+            return;
+          }
+          const currentImgs = (selectedCreateFiles || []).filter(function(f) { return (f.type || '').startsWith('image'); });
+          selectedCreateFiles = currentImgs.concat(images).slice(0, 12);
+          if (!selectedCreateFiles.length) selectedCreateFiles = images.slice(0, 12);
+        } else {
+          selectedCreateFiles = videos.length ? videos.slice(0, 1) : images.slice(0, 12);
+        }
+        selectedCreateFile = selectedCreateFiles[0] || null;
+        const label = document.getElementById('create-file-label');
+        if (label) {
+          label.textContent = selectedCreateFiles.length > 1
+            ? ('تم اختيار ' + selectedCreateFiles.length + ' صور')
+            : ('تم اختيار: ' + (selectedCreateFile && selectedCreateFile.name || ''));
+        }
+        renderCreatePreview();
+        e.target.value = '';
+        try { delete e.target.dataset.append; } catch (err) {}
       });
     };
 
