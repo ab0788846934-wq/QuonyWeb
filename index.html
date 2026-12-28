@@ -654,32 +654,52 @@
                 <span class="text-[10px] font-extrabold text-zinc-700 dark:text-zinc-200">المهمات</span>
               </button>
 
-              <button onclick="openModal('events-modal')" class="flex flex-col items-center gap-1 group">
-                <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-pink-600 to-rose-400 text-white flex items-center justify-center text-sm shadow-sm group-active:scale-95 transition">
-                  <i class="fas fa-trophy"></i>
+              <button onclick="openStoreModal()" class="flex flex-col items-center gap-1 group">
+                <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-400 text-white flex items-center justify-center text-sm shadow-sm group-active:scale-95 transition">
+                  <i class="fas fa-store"></i>
                 </div>
-                <span class="text-[10px] font-extrabold text-zinc-700 dark:text-zinc-200">الفعاليات</span>
+                <span class="text-[10px] font-extrabold text-zinc-700 dark:text-zinc-200">المتجر</span>
               </button>
             </div>
 
-            <!-- بطاقة النقاط والمستوى -->
-            <div class="bg-white dark:bg-zinc-900/95 p-3 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-2xs space-y-2">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <div class="w-8 h-8 rounded-xl bg-brand-800 text-emerald-300 flex items-center justify-center font-extrabold text-xs">
-                    L<span id="hud-level">1</span>
-                  </div>
-                  <div>
-                    <p class="text-xs font-extrabold text-zinc-900 dark:text-white">المستوى <span id="hud-level-text">1</span> • <span id="hud-points">0</span> نقطة</p>
-                    <p class="text-[10px] text-zinc-500">رسائل الغرف: <span id="hud-room-msgs">0</span> (كل 30 رسالة = +1 نقطة، كل 100 نقطة = +1 مستوى)</p>
-                  </div>
-                </div>
-                <button onclick="openModal('missions-modal')" class="text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full">
-                  مهمات
+            <!-- بطاقة المستوى والكوينز -->
+            <div class="bg-white dark:bg-zinc-900/95 p-3 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-2xs">
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="switchMainTab('profile')" class="relative shrink-0 group" title="ملفي الشخصي">
+                  <img id="hud-avatar" src="" class="w-14 h-14 rounded-full object-cover border-[3px] border-zinc-300 transition" alt="صورتي">
+                  <span id="hud-frame-label" class="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[8px] font-extrabold px-1.5 py-px rounded-full bg-zinc-800 text-white whitespace-nowrap">فضي</span>
                 </button>
+                <div class="flex-1 min-w-0 space-y-2">
+                  <div class="flex items-center gap-2">
+                    <div class="relative w-12 h-12 shrink-0" title="المستوى">
+                      <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
+                        <circle cx="24" cy="24" r="20" fill="none" stroke="#e4e4e7" stroke-width="5"></circle>
+                        <circle id="hud-level-circle" cx="24" cy="24" r="20" fill="none" stroke="#2aab74" stroke-width="5" stroke-linecap="round" stroke-dasharray="125.6" stroke-dashoffset="125.6" style="transition: stroke-dashoffset .4s ease"></circle>
+                      </svg>
+                      <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                        <span id="hud-level" class="text-sm font-extrabold text-zinc-900 dark:text-white">1</span>
+                        <span class="text-[7px] font-bold text-zinc-400">مستوى</span>
+                      </div>
+                    </div>
+                    <div class="min-w-0">
+                      <p class="text-[11px] font-extrabold text-zinc-900 dark:text-white truncate">المستوى <span id="hud-level-text">1</span> • <span id="hud-points">0</span> نقطة</p>
+                      <p class="text-[9px] text-zinc-500">رسائل الغرف: <span id="hud-room-msgs">0</span> (كل 30 رسالة = +1 نقطة، كل 100 نقطة = +1 مستوى)</p>
+                    </div>
+                    <button onclick="openModal('missions-modal')" class="text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full shrink-0 mr-auto">
+                      مهمات
+                    </button>
+                  </div>
+                  <button type="button" onclick="openStoreModal()" class="w-full flex items-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 rounded-full px-2.5 py-1 transition" title="رصيد الكوينز — افتح المتجر">
+                    <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-300 text-amber-800 flex items-center justify-center text-[10px] shadow-sm shrink-0"><i class="fas fa-coins"></i></span>
+                    <span id="hud-coins" class="text-xs font-extrabold text-amber-700 dark:text-amber-300">0</span>
+                    <span class="text-[9px] font-bold text-amber-600/80 dark:text-amber-400/80">كوينز</span>
+                    <span class="text-[9px] text-amber-600/70 dark:text-amber-400/70 mr-auto">كل 60 رسالة = +5 كوينز</span>
+                    <i class="fas fa-store text-[10px] text-amber-600 dark:text-amber-400"></i>
+                  </button>
+                </div>
               </div>
-              <div class="w-full h-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
-                <div id="hud-level-progress" class="h-full bg-gradient-to-r from-brand-700 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+              <div class="hidden">
+                <span id="hud-level-progress"></span>
               </div>
             </div>
 
@@ -951,6 +971,21 @@
           <p id="reply-target-text" class="text-zinc-600 dark:text-zinc-300 truncate"></p>
         </div>
         <button onclick="cancelReply()" class="w-6 h-6 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-500"><i class="fas fa-times text-xs"></i></button>
+      </div>
+
+      <div id="chat-text-color-bar" class="hidden relative z-10 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 px-3 py-1.5 shrink-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <span class="text-[9px] font-extrabold text-zinc-500 shrink-0 flex items-center gap-1"><i class="fas fa-palette text-rose-500"></i> لون النص:</span>
+          <button type="button" onclick="setMyTextColor('')" class="px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 text-[9px] font-extrabold shrink-0">افتراضي</button>
+          <button type="button" onclick="setMyTextColor('#e11d48')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#e11d48" title="أحمر"></button>
+          <button type="button" onclick="setMyTextColor('#2563eb')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#2563eb" title="أزرق"></button>
+          <button type="button" onclick="setMyTextColor('#16a34a')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#16a34a" title="أخضر"></button>
+          <button type="button" onclick="setMyTextColor('#d97706')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#d97706" title="برتقالي"></button>
+          <button type="button" onclick="setMyTextColor('#9333ea')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#9333ea" title="بنفسجي"></button>
+          <button type="button" onclick="setMyTextColor('#db2777')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#db2777" title="وردي"></button>
+          <button type="button" onclick="setMyTextColor('#0891b2')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#0891b2" title="سماوي"></button>
+          <label class="flex items-center gap-1 shrink-0 cursor-pointer text-[9px] font-bold text-zinc-500">مخصص <input type="color" id="chat-text-color-custom" value="#e11d48" class="w-7 h-7 cursor-pointer bg-transparent" onchange="setMyTextColor(this.value)"></label>
+        </div>
       </div>
 
       <div id="stickers-panel" class="hidden relative z-10 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 p-3 space-y-2.5 max-h-72 overflow-y-auto shrink-0">
@@ -1473,7 +1508,7 @@
       </div>
     </div>
 
-    <!-- نافذة الفعاليات -->
+    <!-- نافذة الفعاليات (محفوظة للتوافق) -->
     <div id="events-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
       <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-5 text-center space-y-2.5 shadow-2xl">
         <div class="flex justify-end">
@@ -1485,6 +1520,49 @@
         <h3 class="font-extrabold text-sm text-zinc-900 dark:text-white">الفعاليات</h3>
         <p class="text-xs font-bold text-pink-600 dark:text-pink-400">قريباً...</p>
         <p class="text-[11px] text-zinc-500">نجهز فعاليات ومسابقات ممتعة قريباً داخل Quony.</p>
+      </div>
+    </div>
+
+    <!-- نافذة المتجر -->
+    <div id="store-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 max-h-[88vh] overflow-y-auto shadow-2xl">
+        <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
+          <h3 class="font-extrabold text-sm text-amber-600 dark:text-amber-400"><i class="fas fa-store ml-1"></i>المتجر</h3>
+          <button onclick="closeModal('store-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="flex items-center justify-between bg-amber-500/10 border border-amber-500/25 rounded-2xl px-3 py-2">
+          <span class="flex items-center gap-1.5 text-[11px] font-extrabold text-amber-700 dark:text-amber-300">
+            <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-300 text-amber-800 flex items-center justify-center text-[11px] shadow-sm"><i class="fas fa-coins"></i></span>
+            رصيد الكوينز
+          </span>
+          <span id="store-coins-balance" class="text-sm font-extrabold text-amber-700 dark:text-amber-300">0</span>
+        </div>
+        <p class="text-[10px] text-zinc-500">اجمع الكوينز بإرسال الرسائل: كل 60 رسالة = +5 كوينز. الأسعار بالكوينز.</p>
+        <div id="store-items-list" class="space-y-2.5"></div>
+        <div id="store-colored-text-box" class="hidden space-y-2 bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-3">
+          <p class="text-[11px] font-extrabold text-zinc-800 dark:text-zinc-100">لون نص رسائلي</p>
+          <p class="text-[9px] text-zinc-500">اختر لوناً وسيظهر به نص رسائلك النصية في المحادثات.</p>
+          <div id="store-color-picker" class="flex flex-wrap gap-2"></div>
+          <div class="flex items-center gap-2">
+            <input type="color" id="store-text-color-input" value="#e11d48" class="w-10 h-9 rounded-xl cursor-pointer bg-transparent">
+            <span class="text-[10px] text-zinc-500">أو أي لون تريده:</span>
+            <span id="store-color-preview" class="text-xs font-extrabold" style="color:#e11d48">نص معاينة ملون</span>
+          </div>
+        </div>
+        <p class="text-[9px] text-zinc-400 text-center">منتجات المتجر تُفعّل فوراً على حسابك بعد الشراء.</p>
+        <script>
+          document.addEventListener('change', function(ev) {
+            if (ev.target && ev.target.id === 'store-text-color-input') {
+              if (typeof window.setMyTextColor === 'function') window.setMyTextColor(ev.target.value);
+            }
+          });
+          document.addEventListener('input', function(ev) {
+            if (ev.target && ev.target.id === 'store-text-color-input') {
+              var pv = document.getElementById('store-color-preview');
+              if (pv) pv.style.color = ev.target.value;
+            }
+          });
+        </script>
       </div>
     </div>
 
@@ -4655,10 +4733,18 @@ window.openNotificationsPage = () => {
       return false;
     }
 
+    const STORE_ITEMS = [
+      { id: 'colored_text', title: 'النص الملون', desc: 'تحدد لوناً لنص رسائلك النصية في المحادثات', price: 250, icon: 'fas fa-palette', iconClass: 'bg-rose-500/15 text-rose-500' },
+      { id: 'dero_emojis', title: 'مجموعة ايموجيات ديرو', desc: 'إيموجيات خاصة يرفعها حساب النظام (DerAi) — تظهر لك في لوحة الإيموجيات', price: 300, icon: 'far fa-smile', iconClass: 'bg-sky-500/15 text-sky-500' },
+      { id: 'golden_like', title: 'الاعجاب الذهبي للرسائل', desc: 'قلب ذهبي خاص يميّز إعجابك بالرسائل عن باقي الإعجابات', price: 500, icon: 'fas fa-heart', iconClass: 'bg-amber-500/15 text-amber-500' },
+      { id: 'verification', title: 'علامة التوثيق', desc: 'علامة التوثيق الزرقاء بجانب اسمك في كل مكان', price: 2500, icon: 'fas fa-check-circle', iconClass: 'bg-blue-500/15 text-blue-500' }
+    ];
+    const STORE_COLOR_PRESETS = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#db2777', '#0891b2', '#111827'];
+
     function getUserStats() {
-      if (!currentUser) return { roomMessages: 0, bonusPoints: 0, totalPoints: 0, level: 1, progressPct: 0 };
+      if (!currentUser) return { roomMessages: 0, bonusPoints: 0, totalMessages: 0, coins: 0, coinsSpent: 0, ownedItems: [], textColor: '', totalPoints: 0, level: 1, progressPct: 0 };
       const key = `quony_stats_${currentUser.username}`;
-      let raw = { roomMessages: 0, bonusPoints: 0, claimedMissions: [] };
+      let raw = { roomMessages: 0, bonusPoints: 0, claimedMissions: [], totalMessages: 0, coins: 0, coinsSpent: 0, ownedItems: [], textColor: '' };
       try {
         raw = { ...raw, ...JSON.parse(localStorage.getItem(key) || '{}') };
       } catch (e) {}
@@ -4669,12 +4755,147 @@ window.openNotificationsPage = () => {
       return { ...raw, totalPoints, level, progressPct };
     }
 
+    function hasStoreItem(itemId) {
+      const stats = getUserStats();
+      if ((stats.ownedItems || []).includes(itemId)) return true;
+      if (itemId === 'verification' && currentUser && currentUser.verified) return true;
+      return false;
+    }
+
+    function getMyTextColor() {
+      if (!hasStoreItem('colored_text')) return '';
+      const stats = getUserStats();
+      const c = String(stats.textColor || '');
+      return /^#[0-9a-fA-F]{6}$/.test(c) ? c : '';
+    }
+
     function saveUserStats(nextStats) {
       if (!currentUser) return;
-      localStorage.setItem(`quony_stats_${currentUser.username}`, JSON.stringify(nextStats));
+      const { totalPoints, level, progressPct, ...toSave } = nextStats || {};
+      localStorage.setItem(`quony_stats_${currentUser.username}`, JSON.stringify(toSave));
       updatePointsAndLevelUI();
       renderMissionsModal();
+      try { renderStoreModal(); } catch (e) {}
     }
+
+    // كل 60 رسالة مرسلة = +5 كوينز (تُحسب من إجمالي الرسائل المرسلة)
+    function recordSentMessageForCoins() {
+      if (!currentUser) return;
+      const stats = getUserStats();
+      const prevCoinsEarned = Math.floor((stats.totalMessages || 0) / 60) * 5;
+      const nextTotal = (stats.totalMessages || 0) + 1;
+      const nextCoinsEarned = Math.floor(nextTotal / 60) * 5;
+      const gained = nextCoinsEarned - prevCoinsEarned;
+      saveUserStats({ ...stats, totalMessages: nextTotal, coins: Math.max(0, (stats.coins || 0) + gained) });
+      if (gained > 0) showToast('مبروك! ربحت +5 كوينز لإكمالك 60 رسالة');
+    }
+
+    window.openStoreModal = () => {
+      renderStoreModal();
+      openModal('store-modal');
+    };
+
+    function renderStoreModal() {
+      const list = document.getElementById('store-items-list');
+      if (!list) return;
+      const stats = getUserStats();
+      const balEl = document.getElementById('store-coins-balance');
+      if (balEl) balEl.textContent = String(stats.coins || 0);
+      const colorBox = document.getElementById('store-colored-text-box');
+      const hasColored = hasStoreItem('colored_text');
+      if (colorBox) colorBox.classList.toggle('hidden', !hasColored);
+      if (hasColored) renderStoreColorPicker();
+      list.innerHTML = STORE_ITEMS.map(item => {
+        const owned = hasStoreItem(item.id);
+        const canAfford = (stats.coins || 0) >= item.price;
+        let btn = '';
+        if (owned) {
+          btn = `<span class="px-2.5 py-1.5 rounded-xl bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold shrink-0"><i class="fas fa-check ml-1"></i>مفعّل</span>`;
+        } else if (canAfford) {
+          btn = `<button onclick="buyStoreItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold shrink-0 transition">شراء</button>`;
+        } else {
+          btn = `<button onclick="buyStoreItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-zinc-500 text-[10px] font-extrabold shrink-0 transition">شراء</button>`;
+        }
+        return `
+          <div class="bg-zinc-50 dark:bg-zinc-800/70 p-3 rounded-2xl border border-zinc-200/80 dark:border-zinc-700/80 flex items-center gap-2.5">
+            <div class="w-11 h-11 rounded-2xl ${item.iconClass} flex items-center justify-center text-base shrink-0"><i class="${item.icon}"></i></div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[12px] font-extrabold text-zinc-900 dark:text-white">${item.title}</p>
+              <p class="text-[10px] text-zinc-500 mt-0.5">${item.desc}</p>
+              <span class="inline-flex items-center gap-1 mt-1 text-[9px] font-extrabold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-full"><i class="fas fa-coins"></i>${item.price} كوينز</span>
+            </div>
+            ${btn}
+          </div>`;
+      }).join('');
+    }
+
+    function renderStoreColorPicker() {
+      const picker = document.getElementById('store-color-picker');
+      const customInput = document.getElementById('store-text-color-input');
+      const preview = document.getElementById('store-color-preview');
+      const current = getMyTextColor() || '#e11d48';
+      if (picker) {
+        picker.innerHTML = STORE_COLOR_PRESETS.map(c => `
+          <button type="button" onclick="setMyTextColor('${c}')" class="w-9 h-9 rounded-full border-4 ${current.toLowerCase() === c.toLowerCase() ? 'border-zinc-800 dark:border-white' : 'border-white dark:border-zinc-700'} shadow transition hover:scale-110" style="background:${c}" title="${c}"></button>`).join('');
+      }
+      if (customInput) customInput.value = current;
+      if (preview) preview.style.color = current;
+    }
+
+    window.setMyTextColor = (color) => {
+      if (!hasStoreItem('colored_text')) {
+        showToast('فعّل منتج «النص الملون» من المتجر أولاً');
+        return;
+      }
+      const stats = getUserStats();
+      const next = color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : '';
+      saveUserStats({ ...stats, textColor: next });
+      renderStoreColorPicker();
+      const chatCustom = document.getElementById('chat-text-color-custom');
+      if (chatCustom && next) chatCustom.value = next;
+      showToast(next ? 'تم تعيين لون نص رسائلك' : 'تمت إعادة لون النص للافتراضي');
+    };
+
+    window.buyStoreItem = async (itemId) => {
+      const item = STORE_ITEMS.find(i => i.id === itemId);
+      if (!item || !currentUser) return;
+      if (hasStoreItem(itemId)) {
+        showToast('هذا المنتج مفعّل لديك مسبقاً');
+        return;
+      }
+      const stats = getUserStats();
+      if ((stats.coins || 0) < item.price) {
+        showToast(`رصيد الكوينز غير كافٍ — تحتاج ${item.price} كوينز ولديك ${stats.coins || 0}`);
+        return;
+      }
+      const ok = await showConfirm(`شراء «${item.title}» مقابل ${item.price} كوينز؟`, { title: 'تأكيد الشراء', okText: 'شراء', cancelText: 'إلغاء' });
+      if (!ok) return;
+      const fresh = getUserStats();
+      if ((fresh.coins || 0) < item.price) {
+        showToast('رصيد الكوينز غير كافٍ');
+        return;
+      }
+      const owned = [...new Set([...(fresh.ownedItems || []), itemId])];
+      saveUserStats({ ...fresh, coins: fresh.coins - item.price, coinsSpent: (fresh.coinsSpent || 0) + item.price, ownedItems: owned });
+      if (itemId === 'verification') {
+        try {
+          await updateDoc(doc(db, 'users', currentUser.username), { verified: true });
+          currentUser.verified = true;
+          saveAccountLocally(currentUser);
+          updateProfileUI();
+        } catch (e) {
+          console.error(e);
+          showToast('تم شراء التوثيق لكن تعذر حفظه على الخادم، حاول مجدداً');
+        }
+      }
+      if (itemId === 'colored_text') {
+        const s2 = getUserStats();
+        if (!s2.textColor) saveUserStats({ ...s2, textColor: '#e11d48' });
+      }
+      renderStoreModal();
+      updatePointsAndLevelUI();
+      showToast(`مبروك! تم تفعيل «${item.title}» على حسابك`);
+    };
 
     function recordRoomMessageForPoints() {
       if (!currentUser || !activeChat || activeChat.type !== 'room') return;
@@ -4688,6 +4909,12 @@ window.openNotificationsPage = () => {
       }
     }
 
+    function getLevelFrame(level) {
+      if (level >= 10) return { label: 'ماسي', borderClass: 'border-sky-300', shadow: '0 0 10px rgba(125,211,252,.8)' };
+      if (level >= 5) return { label: 'ذهبي', borderClass: 'border-amber-400', shadow: '0 0 10px rgba(251,191,36,.8)' };
+      return { label: 'فضي', borderClass: 'border-zinc-300', shadow: 'none' };
+    }
+
     function updatePointsAndLevelUI() {
       const stats = getUserStats();
       const lvlEl = document.getElementById('hud-level');
@@ -4696,7 +4923,30 @@ window.openNotificationsPage = () => {
       document.getElementById('hud-level-text').textContent = stats.level;
       document.getElementById('hud-points').textContent = stats.totalPoints;
       document.getElementById('hud-room-msgs').textContent = stats.roomMessages;
-      document.getElementById('hud-level-progress').style.width = `${stats.progressPct}%`;
+      const legacy = document.getElementById('hud-level-progress');
+      if (legacy) legacy.style.width = `${stats.progressPct}%`;
+      const circle = document.getElementById('hud-level-circle');
+      if (circle) {
+        const circumference = 125.6;
+        circle.style.strokeDashoffset = String(circumference * (1 - (stats.progressPct || 0) / 100));
+        circle.setAttribute('stroke', stats.level >= 10 ? '#38bdf8' : (stats.level >= 5 ? '#f59e0b' : '#2aab74'));
+      }
+      const coinsEl = document.getElementById('hud-coins');
+      if (coinsEl) coinsEl.textContent = String(stats.coins || 0);
+      const avatarEl = document.getElementById('hud-avatar');
+      if (avatarEl && currentUser) {
+        avatarEl.src = currentUser.avatar || '';
+        const frame = getLevelFrame(stats.level);
+        avatarEl.className = `w-14 h-14 rounded-full object-cover border-[3px] ${frame.borderClass} transition`;
+        avatarEl.style.boxShadow = frame.shadow;
+        const frameLabel = document.getElementById('hud-frame-label');
+        if (frameLabel) {
+          frameLabel.textContent = frame.label;
+          frameLabel.className = `absolute -bottom-1 left-1/2 -translate-x-1/2 text-[8px] font-extrabold px-1.5 py-px rounded-full whitespace-nowrap ${
+            frame.label === 'ماسي' ? 'bg-sky-500 text-white' : (frame.label === 'ذهبي' ? 'bg-amber-500 text-white' : 'bg-zinc-400 text-white')
+          }`;
+        }
+      }
     }
 
     window.claimMissionReward = (missionId) => {
@@ -6235,6 +6485,8 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
 
       document.getElementById('chat-screen').classList.remove('hidden');
       document.getElementById('stickers-panel').classList.add('hidden');
+      const colorBar = document.getElementById('chat-text-color-bar');
+      if (colorBar) colorBar.classList.toggle('hidden', !hasStoreItem('colored_text'));
 
       if (type === 'dm' && peerUsername) {
         markDMThreadAsRead(peerUsername);
@@ -6420,6 +6672,25 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       await updateDoc(doc(db, "chats", activeChat.id, "messages", msgId), { reactions });
     };
 
+    window.toggleGoldenLike = async (msgId) => {
+      if (!activeChat || !currentUser) return;
+      if (!hasStoreItem('golden_like')) {
+        showToast('فعّل «الاعجاب الذهبي للرسائل» من المتجر أولاً');
+        return;
+      }
+      const msg = currentChatMessages.find(m => m.id === msgId);
+      if (!msg) return;
+      const likers = new Set([...(msg.goldenLikes || []), ...(msg.goldenLiker ? [msg.goldenLiker] : [])]);
+      if (likers.has(currentUser.username)) likers.delete(currentUser.username);
+      else likers.add(currentUser.username);
+      const goldenLikes = [...likers];
+      await updateDoc(doc(db, "chats", activeChat.id, "messages", msgId), {
+        goldenLikes,
+        goldenLiker: goldenLikes[0] || null,
+        goldenLikeCount: goldenLikes.length
+      });
+    };
+
     window.deleteChatMessage = async (msgId) => {
       if (!activeChat) return;
       const msg = currentChatMessages.find(m => m.id === msgId);
@@ -6600,15 +6871,19 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
           : '';
 
         const reactionEntries = Object.entries(m.reactions || {}).filter(([, arr]) => arr && arr.length > 0);
-        const reactionsBadgesHtml = reactionEntries.length
-          ? `<div class="flex flex-wrap gap-1 mt-1">
+        const goldenLikeByMe = m.goldenLiker === currentUser.username || (m.goldenLikes || []).includes(currentUser.username);
+        const goldenCount = Math.max(m.goldenLikeCount || 0, (m.goldenLikes || []).length, m.goldenLiker ? 1 : 0);
+        const reactionsBadgesHtml = `
+          <div class="flex flex-wrap gap-1 mt-1">
+               ${goldenCount > 0 ? `<button onclick="toggleGoldenLike('${m.id}')" class="px-1.5 py-0.5 rounded-full text-[11px] bg-amber-100 dark:bg-amber-900/40 border border-amber-400 shadow-2xs flex items-center gap-1" title="إعجاب ذهبي">
+                 <span class="text-amber-500"><i class="fas fa-heart"></i></span><span class="text-[10px] font-bold text-amber-700 dark:text-amber-300">${goldenCount}</span>
+               </button>` : ''}
                ${reactionEntries.map(([emoji, arr]) => `
                  <button onclick="toggleMessageReaction('${m.id}', '${emoji}')" class="px-1.5 py-0.5 rounded-full text-[11px] bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-2xs flex items-center gap-1">
                    <span>${emoji}</span><span class="text-[10px] font-bold">${arr.length}</span>
                  </button>
                `).join('')}
-             </div>`
-          : '';
+             </div>`;
 
         const longPressActionBar = `
           <div id="msg-actions-${m.id}" class="msg-action-bar hidden mt-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-2xl px-2.5 py-2 shadow-lg text-xs z-10 min-w-[180px]">
@@ -6616,6 +6891,9 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
               ${QUICK_EMOJIS.map(em => `<button onclick="toggleMessageReaction('${m.id}', '${em}'); toggleMessageActionMenu('${m.id}')" class="hover:scale-125 transition text-base px-0.5">${em}</button>`).join('')}
             </div>
             <div class="flex flex-col gap-0.5 pt-1.5">
+              <button onclick="toggleGoldenLike('${m.id}'); toggleMessageActionMenu('${m.id}')" class="w-full text-right px-2 py-1.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-900/20 text-[11px] font-bold text-amber-600 flex items-center gap-2">
+                <i class="fas fa-heart text-amber-500 w-4 text-center"></i> ${goldenLikeByMe ? 'إزالة الإعجاب الذهبي' : 'إعجاب ذهبي'}${hasStoreItem('golden_like') ? '' : ' (من المتجر)'}
+              </button>
               <button onclick="setReplyMessage('${m.id}'); toggleMessageActionMenu('${m.id}')" class="w-full text-right px-2 py-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-bold text-zinc-700 dark:text-zinc-200 flex items-center gap-2">
                 <i class="fas fa-reply text-brand-700 dark:text-emerald-400 w-4 text-center"></i> رد
               </button>
@@ -6651,6 +6929,9 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
               ${QUICK_EMOJIS.map(em => `<button onclick="toggleMessageReaction('${m.id}', '${em}'); toggleMessageActionMenu('${m.id}')" class="hover:scale-125 transition text-base px-0.5">${em}</button>`).join('')}
             </div>
             <div class="flex flex-col gap-0.5 pt-1.5">
+              <button onclick="toggleGoldenLike('${m.id}'); toggleMessageActionMenu('${m.id}')" class="w-full text-right px-2 py-1.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-900/20 text-[11px] font-bold text-amber-600 flex items-center gap-2">
+                <i class="fas fa-heart text-amber-500 w-4 text-center"></i> ${goldenLikeByMe ? 'إزالة الإعجاب الذهبي' : 'إعجاب ذهبي'}${hasStoreItem('golden_like') ? '' : ' (من المتجر)'}
+              </button>
               <button onclick="setReplyMessage('${m.id}'); toggleMessageActionMenu('${m.id}')" class="w-full text-right px-2 py-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-bold text-zinc-700 dark:text-zinc-200 flex items-center gap-2">
                 <i class="fas fa-reply text-brand-700 dark:text-emerald-400 w-4 text-center"></i> رد
               </button>
@@ -6714,7 +6995,8 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
                     }
                     return formatDerAiMessageHtml(m.text, doAnim);
                   }
-                  return '<p class="whitespace-pre-wrap">' + formatMessageHtml(m.text) + '</p>';
+                  const txtColor = (!m.isDerAi && m.senderUsername !== DERAI_USERNAME && m.textColor && /^#[0-9a-fA-F]{6}$/.test(String(m.textColor))) ? String(m.textColor) : '';
+                  return '<p class="whitespace-pre-wrap"' + (txtColor ? ` style="color:${txtColor}"` : '') + '>' + formatMessageHtml(m.text) + '</p>';
                 })()}</div>` : ''}
                 ${sharedCutCardHtml}
               </div>
@@ -6752,6 +7034,13 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         createdAt: now,
         clientCreatedAt: now
       };
+      if (payload.msgType === 'text' && hasStoreItem('colored_text')) {
+        const myColor = getMyTextColor();
+        if (myColor) docData.textColor = myColor;
+      }
+      if (hasStoreItem('golden_like')) {
+        docData.goldenLiker = currentUser.username;
+      }
       if (replyingToMessage) {
         docData.replyTo = replyingToMessage;
       }
@@ -6771,6 +7060,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
 
       // إرسال غير حاجز قدر الإمكان
       addDoc(collection(db, "chats", chatIdAtSend, "messages"), docData).then(() => {
+        recordSentMessageForCoins();
         if (chatTypeAtSend === 'room') {
           pruneRoomMessagesTo60(chatIdAtSend).catch(() => {});
         }
@@ -6968,8 +7258,15 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
     function renderCustomEmojisPicker() {
       const grid = document.getElementById('custom-emojis-grid');
       if (!grid) return;
+      if (!hasStoreItem('dero_emojis')) {
+        grid.innerHTML = `<div class="col-span-6 text-center py-2 space-y-1.5">
+          <p class="text-[10px] text-zinc-400">مجموعة ايموجيات ديرو متاحة من المتجر</p>
+          <button type="button" onclick="openStoreModal()" class="px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold"><i class="fas fa-store ml-1"></i>افتح المتجر</button>
+        </div>`;
+        return;
+      }
       if (!allCustomEmojis.length) {
-        grid.innerHTML = `<p class="col-span-6 text-[10px] text-zinc-400 text-center py-1">لا توجد إيموجيات مخصصة بعد</p>`;
+        grid.innerHTML = `<p class="col-span-6 text-[10px] text-zinc-400 text-center py-1">لا توجد إيموجيات مخصصة بعد — يرفعها حساب النظام</p>`;
         return;
       }
       const ordered = [...allCustomEmojis].sort((a, b) => (Number(a.code) || 0) - (Number(b.code) || 0) || (a.createdAt || 0) - (b.createdAt || 0));
@@ -6985,6 +7282,10 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
 
     window.insertCustomEmoji = (emojiId) => {
       if (!emojiId) return;
+      if (!hasStoreItem('dero_emojis')) {
+        showToast('فعّل «مجموعة ايموجيات ديرو» من المتجر أولاً');
+        return;
+      }
       const input = document.getElementById('chat-text-input');
       if (!input) return;
       const em = getCustomEmojiById(emojiId);
