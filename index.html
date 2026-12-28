@@ -973,61 +973,25 @@
         <button onclick="cancelReply()" class="w-6 h-6 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-500"><i class="fas fa-times text-xs"></i></button>
       </div>
 
-      <div id="stickers-panel" class="hidden relative z-10 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 p-3 space-y-2.5 max-h-72 overflow-y-auto shrink-0">
-        <button type="button" onclick="openStickersMusicSection()" class="w-full py-2 rounded-xl bg-brand-800/10 hover:bg-brand-800/20 text-brand-800 dark:text-emerald-400 text-[11px] font-extrabold flex items-center justify-center gap-2">
-          <i class="fas fa-music"></i> فتح الموسيقى
-        </button>
-        <div id="stickers-text-color-box" class="hidden space-y-1.5">
-          <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 flex items-center gap-1">
-            <i class="fas fa-palette text-rose-500 text-[10px]"></i> لون النص
-            <span class="text-[9px] font-bold text-zinc-400">(من المتجر — يظهر على نص رسائلك)</span>
-          </p>
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-            <button type="button" onclick="setMyTextColor('')" class="px-2.5 py-1 rounded-full bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 text-[10px] font-extrabold shrink-0">افتراضي</button>
-            <button type="button" onclick="setMyTextColor('#e11d48')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#e11d48" title="أحمر"></button>
-            <button type="button" onclick="setMyTextColor('#2563eb')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#2563eb" title="أزرق"></button>
-            <button type="button" onclick="setMyTextColor('#16a34a')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#16a34a" title="أخضر"></button>
-            <button type="button" onclick="setMyTextColor('#d97706')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#d97706" title="برتقالي"></button>
-            <button type="button" onclick="setMyTextColor('#9333ea')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#9333ea" title="بنفسجي"></button>
-            <button type="button" onclick="setMyTextColor('#db2777')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#db2777" title="وردي"></button>
-            <button type="button" onclick="setMyTextColor('#0891b2')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#0891b2" title="سماوي"></button>
-            <label class="flex items-center gap-1 shrink-0 cursor-pointer text-[9px] font-bold text-zinc-500">مخصص <input type="color" id="chat-text-color-custom" value="#e11d48" class="w-8 h-8 cursor-pointer bg-transparent" onchange="setMyTextColor(this.value)"></label>
-          </div>
-          <p class="text-[9px] text-zinc-400">اللون الحالي: <span id="stickers-text-color-current" class="font-extrabold">افتراضي</span></p>
+      <div id="stickers-panel" class="hidden relative z-10 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 p-3 space-y-3 max-h-[70vh] overflow-y-auto shrink-0">
+        <!-- أزرار أقسام اللوحة (مربعة بحدود منحنية) -->
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" id="stickers-tab-music" onclick="switchStickersSection('music')" class="py-3 px-1 rounded-2xl border-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 flex flex-col items-center gap-1.5 transition">
+            <span class="w-9 h-9 rounded-xl bg-pink-500/15 text-pink-500 flex items-center justify-center text-base"><i class="fas fa-music"></i></span>
+            <span class="text-[10px] font-extrabold text-zinc-800 dark:text-zinc-100">الموسيقى</span>
+          </button>
+          <button type="button" id="stickers-tab-emojis" onclick="switchStickersSection('emojis')" class="py-3 px-1 rounded-2xl border-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 flex flex-col items-center gap-1.5 transition">
+            <span class="w-9 h-9 rounded-xl bg-violet-600/15 text-violet-600 dark:text-violet-400 flex items-center justify-center text-base"><i class="fas fa-store"></i></span>
+            <span class="text-[10px] font-extrabold text-zinc-800 dark:text-zinc-100">ايموجيات المتجر</span>
+          </button>
+          <button type="button" id="stickers-tab-color" onclick="switchStickersSection('color')" class="py-3 px-1 rounded-2xl border-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 flex flex-col items-center gap-1.5 transition">
+            <span class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center text-base"><i class="fas fa-palette"></i></span>
+            <span class="text-[10px] font-extrabold text-zinc-800 dark:text-zinc-100">لون النص</span>
+          </button>
         </div>
-        <div id="stickers-admin-emoji-box" class="hidden space-y-1.5 border-t border-zinc-100 dark:border-zinc-800 pt-2">
-          <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 flex items-center gap-1">
-            <i class="fas fa-upload text-brand-600 text-[10px]"></i> رفع إيموجيات المتجر
-            <span class="text-[9px] font-bold text-zinc-400">(حساب النظام فقط)</span>
-          </p>
-          <div class="flex items-center gap-2">
-            <input type="text" id="admin-store-emoji-name" maxlength="20" placeholder="اسم اختياري (مثال: ديرو)" class="flex-1 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs focus:outline-none min-w-0">
-            <label class="px-3 py-2 rounded-xl bg-brand-800 hover:bg-brand-700 text-white text-[11px] font-extrabold cursor-pointer flex items-center gap-1 shrink-0">
-              <i class="fas fa-upload"></i> رفع
-              <input type="file" accept="image/*" class="hidden" onchange="adminUploadStoreEmoji(event)">
-            </label>
-          </div>
-          <p class="text-[9px] text-zinc-400">تظهر للمشترين «مجموعة ايموجيات ديرو» من المتجر في هذه اللوحة.</p>
-        </div>
-        <div>
-          <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 mb-1.5 flex items-center gap-1">
-            <i class="far fa-smile text-[10px]"></i> إيموجيات مخصصة
-            <span class="text-[9px] font-bold text-zinc-400">(تظهر جنب النص)</span>
-          </p>
-          <div id="custom-emojis-grid" class="grid grid-cols-6 gap-1.5 min-h-[2.5rem]">
-            <p class="col-span-6 text-[10px] text-zinc-400 text-center py-1">لا توجد إيموجيات مخصصة بعد</p>
-          </div>
-        </div>
-        <div class="flex items-center justify-between pt-1 border-t border-zinc-100 dark:border-zinc-800">
-          <span class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400">ملصقاتي المخصصة من صوري</span>
-          <label class="px-2.5 py-1 rounded-full bg-brand-800 hover:bg-brand-700 text-white text-[10px] font-bold cursor-pointer flex items-center gap-1">
-            <i class="fas fa-plus"></i> إنشاء ملصق من صورة
-            <input type="file" accept="image/*" class="hidden" onchange="createCustomStickerFromPhoto(event)">
-          </label>
-        </div>
-        <div id="custom-stickers-grid" class="grid grid-cols-5 gap-2"></div>
 
-        <div id="chat-music-section" class="pt-1 border-t border-zinc-100 dark:border-zinc-800 space-y-1.5 rounded-xl">
+        <!-- قسم الموسيقى -->
+        <div id="stickers-section-music" class="hidden space-y-2">
           <div class="flex items-center justify-between">
             <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 flex items-center gap-1">
               <i class="fas fa-music text-[10px]"></i> موسيقى
@@ -1046,20 +1010,83 @@
           </div>
         </div>
 
-        <p class="text-[10px] font-bold text-zinc-400 pt-1 border-t border-zinc-100 dark:border-zinc-800">ملصقات سريعة</p>
-        <div class="grid grid-cols-6 gap-2 text-2xl text-center">
-          <button onclick="sendSticker('😂')" class="hover:scale-125 transition">😂</button>
-          <button onclick="sendSticker('❤️')" class="hover:scale-125 transition">❤️</button>
-          <button onclick="sendSticker('🔥')" class="hover:scale-125 transition">🔥</button>
-          <button onclick="sendSticker('👍')" class="hover:scale-125 transition">👍</button>
-          <button onclick="sendSticker('😎')" class="hover:scale-125 transition">😎</button>
-          <button onclick="sendSticker('🎉')" class="hover:scale-125 transition">🎉</button>
-          <button onclick="sendSticker('☕')" class="hover:scale-125 transition">☕</button>
-          <button onclick="sendSticker('🌙')" class="hover:scale-125 transition">🌙</button>
-          <button onclick="sendSticker('🤝')" class="hover:scale-125 transition">🤝</button>
-          <button onclick="sendSticker('💚')" class="hover:scale-125 transition">💚</button>
-          <button onclick="sendSticker('🥰')" class="hover:scale-125 transition">🥰</button>
-          <button onclick="sendSticker('🚀')" class="hover:scale-125 transition">🚀</button>
+        <!-- قسم ايموجيات المتجر (ديرو) -->
+        <div id="stickers-section-emojis" class="hidden space-y-2">
+          <div id="custom-emojis-grid" class="grid grid-cols-6 gap-1.5 min-h-[2.5rem]"></div>
+          <div id="stickers-admin-emoji-box" class="hidden space-y-1.5 border-t border-zinc-100 dark:border-zinc-800 pt-2">
+            <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 flex items-center gap-1">
+              <i class="fas fa-upload text-brand-600 text-[10px]"></i> رفع إيموجيات المتجر
+              <span class="text-[9px] font-bold text-zinc-400">(حساب النظام فقط)</span>
+            </p>
+            <div class="flex items-center gap-2">
+              <input type="text" id="admin-store-emoji-name" maxlength="20" placeholder="اسم اختياري (مثال: ديرو)" class="flex-1 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs focus:outline-none min-w-0">
+              <label class="px-3 py-2 rounded-xl bg-brand-800 hover:bg-brand-700 text-white text-[11px] font-extrabold cursor-pointer flex items-center gap-1 shrink-0">
+                <i class="fas fa-upload"></i> رفع
+                <input type="file" accept="image/*" class="hidden" onchange="adminUploadStoreEmoji(event)">
+              </label>
+            </div>
+            <p class="text-[9px] text-zinc-400">تظهر للمشترين «مجموعة ايموجيات ديرو» من المتجر في هذا القسم.</p>
+          </div>
+        </div>
+
+        <!-- قسم لون النص (للي اشتروه من المتجر) -->
+        <div id="stickers-section-color" class="hidden space-y-1.5">
+          <div id="stickers-text-color-box" class="hidden space-y-1.5">
+            <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 flex items-center gap-1">
+              <i class="fas fa-palette text-rose-500 text-[10px]"></i> لون النص
+              <span class="text-[9px] font-bold text-zinc-400">(من المتجر — يظهر على نص رسائلك)</span>
+            </p>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button type="button" onclick="setMyTextColor('')" class="px-2.5 py-1 rounded-full bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 text-[10px] font-extrabold shrink-0">افتراضي</button>
+              <button type="button" onclick="setMyTextColor('#e11d48')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#e11d48" title="أحمر"></button>
+              <button type="button" onclick="setMyTextColor('#2563eb')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#2563eb" title="أزرق"></button>
+              <button type="button" onclick="setMyTextColor('#16a34a')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#16a34a" title="أخضر"></button>
+              <button type="button" onclick="setMyTextColor('#d97706')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#d97706" title="برتقالي"></button>
+              <button type="button" onclick="setMyTextColor('#9333ea')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#9333ea" title="بنفسجي"></button>
+              <button type="button" onclick="setMyTextColor('#db2777')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#db2777" title="وردي"></button>
+              <button type="button" onclick="setMyTextColor('#0891b2')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#0891b2" title="سماوي"></button>
+              <label class="flex items-center gap-1 shrink-0 cursor-pointer text-[9px] font-bold text-zinc-500">مخصص <input type="color" id="chat-text-color-custom" value="#e11d48" class="w-8 h-8 cursor-pointer bg-transparent" onchange="setMyTextColor(this.value)"></label>
+            </div>
+            <p class="text-[9px] text-zinc-400">اللون الحالي: <span id="stickers-text-color-current" class="font-extrabold">افتراضي</span></p>
+          </div>
+          <div id="stickers-color-locked" class="hidden text-center py-3 space-y-1.5">
+            <p class="text-[11px] text-zinc-400">لون النص متاح من المتجر</p>
+            <button type="button" onclick="openStoreModal()" class="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold"><i class="fas fa-store ml-1"></i>افتح المتجر</button>
+          </div>
+        </div>
+
+        <!-- صف ايموجيات كيوني الخاصة المجانية -->
+        <div class="pt-1 border-t border-zinc-100 dark:border-zinc-800">
+          <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 mb-1.5 flex items-center gap-1">
+            <i class="far fa-smile text-[10px]"></i> ايموجيات كيوني الخاصة
+            <span class="text-[9px] font-bold text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded-full">مجانية</span>
+          </p>
+          <div class="grid grid-cols-6 gap-2 text-2xl text-center">
+            <button onclick="sendSticker('😂')" class="hover:scale-125 transition">😂</button>
+            <button onclick="sendSticker('❤️')" class="hover:scale-125 transition">❤️</button>
+            <button onclick="sendSticker('🔥')" class="hover:scale-125 transition">🔥</button>
+            <button onclick="sendSticker('👍')" class="hover:scale-125 transition">👍</button>
+            <button onclick="sendSticker('😎')" class="hover:scale-125 transition">😎</button>
+            <button onclick="sendSticker('🎉')" class="hover:scale-125 transition">🎉</button>
+            <button onclick="sendSticker('☕')" class="hover:scale-125 transition">☕</button>
+            <button onclick="sendSticker('🌙')" class="hover:scale-125 transition">🌙</button>
+            <button onclick="sendSticker('🤝')" class="hover:scale-125 transition">🤝</button>
+            <button onclick="sendSticker('💚')" class="hover:scale-125 transition">💚</button>
+            <button onclick="sendSticker('🥰')" class="hover:scale-125 transition">🥰</button>
+            <button onclick="sendSticker('🚀')" class="hover:scale-125 transition">🚀</button>
+          </div>
+        </div>
+
+        <!-- الملصقات -->
+        <div class="pt-1 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400">الملصقات</span>
+            <label class="px-2.5 py-1 rounded-full bg-brand-800 hover:bg-brand-700 text-white text-[10px] font-bold cursor-pointer flex items-center gap-1">
+              <i class="fas fa-plus"></i> إنشاء ملصق من صورة
+              <input type="file" accept="image/*" class="hidden" onchange="createCustomStickerFromPhoto(event)">
+            </label>
+          </div>
+          <div id="custom-stickers-grid" class="grid grid-cols-5 gap-2"></div>
         </div>
       </div>
 
@@ -7151,9 +7178,6 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         const myColor = getMyTextColor();
         if (myColor) docData.textColor = myColor;
       }
-      if (hasStoreItem('golden_like')) {
-        docData.goldenLiker = currentUser.username;
-      }
       if (replyingToMessage) {
         docData.replyTo = replyingToMessage;
       }
@@ -7656,10 +7680,10 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
     let musicPickerPreviewPlaying = false;
 
     window.openStickersMusicSection = function openStickersMusicSection() {
-      // أغلق لوحة الملصقات وافتح نافذة الموسيقى
+      // افتح لوحة الملصقات على قسم الموسيقى المنظم
       const panel = document.getElementById('stickers-panel');
-      if (panel) panel.classList.add('hidden');
-      openMusicPickerModal();
+      if (panel) panel.classList.remove('hidden');
+      switchStickersSection('music');
     };
 
     window.openMusicPickerModal = function openMusicPickerModal() {
@@ -8201,20 +8225,50 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
       }
     };
 
+    let stickersActiveSection = '';
+
+    window.switchStickersSection = (section) => {
+      // النقر على القسم المفتوح يغلقه
+      stickersActiveSection = (stickersActiveSection === section) ? '' : section;
+      ['music', 'emojis', 'color'].forEach(sec => {
+        const secEl = document.getElementById('stickers-section-' + sec);
+        if (secEl) secEl.classList.toggle('hidden', stickersActiveSection !== sec);
+        const tabEl = document.getElementById('stickers-tab-' + sec);
+        if (tabEl) {
+          const active = stickersActiveSection === sec;
+          tabEl.classList.toggle('border-brand-700', active);
+          tabEl.classList.toggle('bg-brand-800/10', active);
+          tabEl.classList.toggle('border-zinc-200', !active);
+          tabEl.classList.toggle('dark:border-zinc-700', !active);
+        }
+      });
+      if (stickersActiveSection === 'music') {
+        refreshChatMusicList();
+        const adminBox = document.getElementById('admin-song-upload-box');
+        if (adminBox) adminBox.classList.toggle('hidden', !isSystemAdmin());
+      }
+      if (stickersActiveSection === 'emojis') {
+        renderCustomEmojisPicker();
+        const adminEmojiBox = document.getElementById('stickers-admin-emoji-box');
+        if (adminEmojiBox) adminEmojiBox.classList.toggle('hidden', !isSystemAdmin());
+      }
+      if (stickersActiveSection === 'color') {
+        const hasColor = hasStoreItem('colored_text');
+        const colorBox = document.getElementById('stickers-text-color-box');
+        if (colorBox) colorBox.classList.toggle('hidden', !hasColor);
+        const locked = document.getElementById('stickers-color-locked');
+        if (locked) locked.classList.toggle('hidden', hasColor);
+        refreshStickersTextColorLabel();
+      }
+    };
+
     window.toggleStickers = () => {
       const panel = document.getElementById('stickers-panel');
       panel.classList.toggle('hidden');
       if (!panel.classList.contains('hidden')) {
         renderCustomStickers();
         renderCustomEmojisPicker();
-        refreshChatMusicList();
-        const adminBox = document.getElementById('admin-song-upload-box');
-        if (adminBox) adminBox.classList.toggle('hidden', !isSystemAdmin());
-        const colorBox = document.getElementById('stickers-text-color-box');
-        if (colorBox) colorBox.classList.toggle('hidden', !hasStoreItem('colored_text'));
-        const adminEmojiBox = document.getElementById('stickers-admin-emoji-box');
-        if (adminEmojiBox) adminEmojiBox.classList.toggle('hidden', !isSystemAdmin());
-        refreshStickersTextColorLabel();
+        switchStickersSection('');
       }
     };
 
