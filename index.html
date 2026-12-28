@@ -655,7 +655,7 @@
               </button>
 
               <button onclick="openStoreModal()" class="flex flex-col items-center gap-1 group">
-                <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-400 text-white flex items-center justify-center text-sm shadow-sm group-active:scale-95 transition">
+                <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-violet-600 to-fuchsia-500 text-white flex items-center justify-center text-sm shadow-sm group-active:scale-95 transition">
                   <i class="fas fa-store"></i>
                 </div>
                 <span class="text-[10px] font-extrabold text-zinc-700 dark:text-zinc-200">المتجر</span>
@@ -2131,6 +2131,22 @@
         <div class="space-y-1.5">
           <p class="text-[11px] font-extrabold text-zinc-700 dark:text-zinc-200">التوثيق</p>
           <button id="admin-verify-btn" onclick="adminToggleVerify()" class="w-full py-2 rounded-xl bg-sky-600/15 text-sky-700 dark:text-sky-300 text-[11px] font-extrabold">توثيق الحساب</button>
+        </div>
+
+        <div class="space-y-1.5 pt-1 border-t border-zinc-200 dark:border-zinc-800">
+          <p class="text-[11px] font-extrabold text-amber-600 dark:text-amber-400"><i class="fas fa-coins ml-1"></i>إعطاء كوينز</p>
+          <p id="admin-coins-status" class="text-[10px] text-zinc-500">—</p>
+          <div class="flex items-center gap-2">
+            <input type="number" id="admin-coins-input" min="1" step="1" class="flex-1 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs focus:outline-none" placeholder="عدد الكوينز مثال: 500">
+            <button type="button" onclick="adminGrantCoins()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold shrink-0">إعطاء</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="adminGrantCoins(100)" class="flex-1 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-extrabold">+100</button>
+            <button type="button" onclick="adminGrantCoins(500)" class="flex-1 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-extrabold">+500</button>
+            <button type="button" onclick="adminGrantCoins(1000)" class="flex-1 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-extrabold">+1000</button>
+            <button type="button" onclick="adminGrantCoins(2500)" class="flex-1 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-extrabold">+2500</button>
+          </div>
+          <p class="text-[9px] text-zinc-400">تُضاف الكوينز لرصيد المستخدم فوراً وتظهر في بطاقة المستوى والمتجر لديه.</p>
         </div>
 
         <div class="space-y-1.5 pt-1 border-t border-zinc-200 dark:border-zinc-800">
@@ -4100,6 +4116,15 @@ window.openNotificationsPage = () => {
         verifyBtn.className = 'w-full py-2 rounded-xl bg-sky-600/15 text-sky-700 dark:text-sky-300 text-[11px] font-extrabold';
       }
 
+      const coinsStatus = document.getElementById('admin-coins-status');
+      if (coinsStatus) {
+        const granted = Number(u.coinsBonus) || 0;
+        const synced = (typeof u.coins === 'number') ? ` • آخر رصيد مزامَن: ${u.coins} كوينز` : '';
+        coinsStatus.textContent = `الممنوحة من النظام: ${granted} كوينز${synced}`;
+      }
+      const coinsInput = document.getElementById('admin-coins-input');
+      if (coinsInput) coinsInput.value = '';
+
       const muteStatus = document.getElementById('admin-mute-status');
       if (isUserMuted(u)) {
         muteStatus.textContent = `مكتوم حالياً • متبقي ${formatMuteRemaining(u.mutedUntil)}`;
@@ -4143,6 +4168,50 @@ window.openNotificationsPage = () => {
       showToast(next ? 'تم توثيق الحساب' : 'تمت إزالة التوثيق');
       openUserProfile(selectedProfileUsername);
       openAdminUserPanel();
+    };
+
+    window.adminGrantCoins = async (presetAmount) => {
+      if (!isSystemAdmin() || !selectedProfileUsername) return;
+      const u = allUsers.find(x => x.username === selectedProfileUsername);
+      if (!u) {
+        showToast('المستخدم غير موجود');
+        return;
+      }
+      let amount = 0;
+      if (typeof presetAmount === 'number') {
+        amount = Math.floor(presetAmount);
+      } else {
+        const input = document.getElementById('admin-coins-input');
+        amount = parseInt((input && input.value) || '', 10);
+      }
+      if (!amount || isNaN(amount) || amount <= 0) {
+        showToast('أدخل عدد كوينز صحيح أكبر من صفر');
+        return;
+      }
+      if (amount > 10000000) {
+        showToast('الحد الأقصى للإعطاء هو 10,000,000 كوينز');
+        return;
+      }
+      const ok = await showConfirm(`إعطاء ${amount} كوينز إلى @${selectedProfileUsername}؟`, { title: 'إعطاء كوينز', okText: 'إعطاء', cancelText: 'إلغاء' });
+      if (!ok) return;
+      try {
+        const newBonus = (Number(u.coinsBonus) || 0) + amount;
+        await updateDoc(doc(db, 'users', selectedProfileUsername), {
+          coinsBonus: newBonus,
+          coinsGrantedAt: Date.now(),
+          coinsGrantedBy: SYSTEM_ADMIN_USERNAME
+        });
+        u.coinsBonus = newBonus;
+        if (currentUser && currentUser.username === selectedProfileUsername) {
+          currentUser.coinsBonus = newBonus;
+          updatePointsAndLevelUI();
+        }
+        showToast(`تم إعطاء ${amount} كوينز إلى @${selectedProfileUsername}`);
+        openAdminUserPanel();
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر إعطاء الكوينز، حاول مجدداً');
+      }
     };
 
     window.adminToggleKaytiar = async () => {
@@ -4752,7 +4821,9 @@ window.openNotificationsPage = () => {
       const totalPoints = Math.max(0, roomPoints + (raw.bonusPoints || 0));
       const level = Math.floor(totalPoints / 100) + 1;
       const progressPct = totalPoints % 100;
-      return { ...raw, totalPoints, level, progressPct };
+      const bonusCoins = currentUser ? (Number(currentUser.coinsBonus) || 0) : 0;
+      const effectiveCoins = Math.max(0, (Number(raw.coins) || 0) + bonusCoins);
+      return { ...raw, coins: effectiveCoins, coinsBonus: bonusCoins, totalPoints, level, progressPct };
     }
 
     function hasStoreItem(itemId) {
@@ -4771,7 +4842,10 @@ window.openNotificationsPage = () => {
 
     function saveUserStats(nextStats) {
       if (!currentUser) return;
-      const { totalPoints, level, progressPct, ...toSave } = nextStats || {};
+      const { totalPoints, level, progressPct, coinsBonus: _cb, ...toSave } = nextStats || {};
+      // الرصيد المحلي = الرصيد الفعال ناقص كوينز النظام الممنوحة (حتى لا تتضاعف عند القراءة)
+      const bonusNow = Number(currentUser.coinsBonus) || 0;
+      if (typeof toSave.coins === 'number') toSave.coins = toSave.coins - bonusNow;
       localStorage.setItem(`quony_stats_${currentUser.username}`, JSON.stringify(toSave));
       updatePointsAndLevelUI();
       renderMissionsModal();
@@ -4787,7 +4861,13 @@ window.openNotificationsPage = () => {
       const nextCoinsEarned = Math.floor(nextTotal / 60) * 5;
       const gained = nextCoinsEarned - prevCoinsEarned;
       saveUserStats({ ...stats, totalMessages: nextTotal, coins: Math.max(0, (stats.coins || 0) + gained) });
-      if (gained > 0) showToast('مبروك! ربحت +5 كوينز لإكمالك 60 رسالة');
+      if (gained > 0) {
+        showToast('مبروك! ربحت +5 كوينز لإكمالك 60 رسالة');
+        try {
+          const effNow = getUserStats().coins || 0;
+          updateDoc(doc(db, 'users', currentUser.username), { coins: effNow }).catch(() => {});
+        } catch (e) {}
+      }
     }
 
     window.openStoreModal = () => {
@@ -4877,6 +4957,10 @@ window.openNotificationsPage = () => {
       }
       const owned = [...new Set([...(fresh.ownedItems || []), itemId])];
       saveUserStats({ ...fresh, coins: fresh.coins - item.price, coinsSpent: (fresh.coinsSpent || 0) + item.price, ownedItems: owned });
+      try {
+        const effAfterBuy = getUserStats().coins || 0;
+        updateDoc(doc(db, 'users', currentUser.username), { coins: effAfterBuy }).catch(() => {});
+      } catch (e) {}
       if (itemId === 'verification') {
         try {
           await updateDoc(doc(db, 'users', currentUser.username), { verified: true });
@@ -11242,6 +11326,7 @@ window.submitCreateContent = async () => {
 
       renderFeaturedStoriesBar('my', currentUser);
       renderMyProfileGrid();
+      try { updatePointsAndLevelUI(); } catch (e) {}
 
       const saved = JSON.parse(localStorage.getItem('quony_saved_accounts') || '[]');
       document.getElementById('settings-accounts-list').innerHTML = saved.map(acc => `
