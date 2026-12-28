@@ -735,11 +735,16 @@
             <i class="fas fa-search absolute left-2.5 top-2.5 text-zinc-400 text-xs"></i>
           </div>
 
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <h3 class="text-xs font-extrabold text-brand-900 dark:text-emerald-300">الرسائل الخاصة والأصدقاء</h3>
-            <button onclick="openCreatePrivateGroupModal()" class="text-[11px] bg-brand-800 hover:bg-brand-700 text-white px-2.5 py-1 rounded-lg font-bold flex items-center gap-1">
-              <i class="fas fa-users text-[10px]"></i> جروب خاص جديد
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openOnlineFriendsModal()" class="text-[11px] bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-lg font-bold flex items-center gap-1">
+                <span class="relative flex w-2 h-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span> المتصلون <span id="online-friends-count" class="hidden bg-emerald-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full"></span>
+              </button>
+              <button onclick="openCreatePrivateGroupModal()" class="text-[11px] bg-brand-800 hover:bg-brand-700 text-white px-2.5 py-1 rounded-lg font-bold flex items-center gap-1">
+                <i class="fas fa-users text-[10px]"></i> جروب خاص جديد
+              </button>
+            </div>
           </div>
 
           <div id="chats-and-users-list" class="space-y-2"></div>
@@ -1344,6 +1349,18 @@
     </div>
 
     <!-- ==================== 4. النوافذ المنبثقة (Modals) ==================== -->
+
+    <!-- نافذة المتصلون الآن — مرتّبة حسب أحدث اتصال -->
+    <div id="online-friends-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-2.5 max-h-[85vh] flex flex-col shadow-2xl">
+        <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
+          <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300"><i class="fas fa-signal ml-1 text-emerald-500"></i>المتصلون الآن</h3>
+          <button onclick="closeModal('online-friends-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
+        </div>
+        <p class="text-[10px] text-zinc-500">الأصدقاء المتصلون الآن — الأحدث اتصالاً أولاً في القائمة</p>
+        <div id="online-friends-list" class="flex-1 overflow-y-auto space-y-1.5 text-xs"></div>
+      </div>
+    </div>
 
     <!-- نافذة إنشاء جروب خاص جديد مع تحديد الأعضاء -->
     <div id="create-group-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
@@ -4274,6 +4291,7 @@ window.openNotificationsPage = () => {
     function hideSystemMessagePage() {
       const page = document.getElementById('system-message-page');
       if (page) page.classList.add('hidden');
+      try { if (typeof startPresenceHeartbeat === 'function') startPresenceHeartbeat(); } catch (e) {}
     }
 
     window.dismissSystemMessage = async () => {
@@ -4290,6 +4308,7 @@ window.openNotificationsPage = () => {
         document.getElementById('auth-screen').classList.add('hidden');
         document.getElementById('main-app').classList.remove('hidden');
         document.getElementById('main-app').classList.add('flex');
+        try { startPresenceHeartbeat(); } catch (e) {}
         // إذا لم تُهيأ المستمعات بعد (ظهرت الرسالة قبل init)
         if (listenersInitializedFor !== currentUser.username) {
           initRealtimeListeners();
@@ -5296,6 +5315,7 @@ window.openNotificationsPage = () => {
       if (!keepSaved) {
         // إبقاء الحسابات المحفوظة لكن إزالة النشط فقط (السلوك الحالي)
       }
+      try { stopPresenceHeartbeat(); } catch (e) {}
       clearAppListeners();
       currentUser = null;
       allUsers = [];
@@ -5349,6 +5369,7 @@ window.openNotificationsPage = () => {
       renderCustomStickers();
       renderCommentCustomStickers();
       renderFriendsAndChats();
+      try { startPresenceHeartbeat(); } catch (e) {}
       initRealtimeListeners();
       // ضمان تحميل البيانات فوراً + إعادة محاولات متعددة عند بطء الشبكة
       const refreshActiveTab = () => {
@@ -5872,13 +5893,19 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         }
       }
     });
+    document.addEventListener('visibilitychange', () => {
+      if (!currentUser) return;
+      if (!document.hidden) updateMyPresenceNow(true);
+    });
     window.addEventListener('online', () => {
       if (currentUser) {
+        updateMyPresenceNow(true);
         bootstrapCriticalData(true).then(() => refreshAllVisibleUI()).catch(() => {});
       }
     });
     window.addEventListener('focus', () => {
       if (!currentUser) return;
+      updateMyPresenceNow(true);
       const needsData = !allUsers.length || !allCuts.length || !allPosts.length ||
         (currentMainTab === 'cuts' && !document.querySelector('#cuts-feed-container .cut-snap-item'));
       if (needsData) {
@@ -10154,6 +10181,114 @@ window.submitCreateContent = async () => {
       setTimeout(() => openGroupManagementModal(), 200);
     };
 
+    // ==================== المتصلون الآن ====================
+    const ONLINE_WINDOW_MS = 2 * 60 * 1000;
+    let presenceHeartbeatTimer = null;
+    let presenceLastSentAt = 0;
+
+    function isUserOnlineNow(u) {
+      if (!u || !u.username) return false;
+      if (u.privacy && u.privacy.showOnline === false) return false;
+      const last = Number(u.lastSeenAt || 0);
+      if (!last) return false;
+      return (Date.now() - last) <= ONLINE_WINDOW_MS;
+    }
+
+    function formatLastSeenText(ts) {
+      const t = Number(ts || 0);
+      if (!t) return 'غير معروف';
+      const diff = Date.now() - t;
+      if (diff < 60 * 1000) return 'الآن';
+      const mins = Math.floor(diff / 60000);
+      if (mins < 60) return 'قبل ' + mins + ' دقيقة';
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return 'قبل ' + hrs + ' ساعة';
+      const days = Math.floor(hrs / 24);
+      return 'قبل ' + days + ' يوم';
+    }
+
+    async function updateMyPresenceNow(force) {
+      if (!currentUser || !currentUser.username) return;
+      const now = Date.now();
+      if (!force && now - presenceLastSentAt < 30000) return;
+      presenceLastSentAt = now;
+      try {
+        await updateDoc(doc(db, 'users', currentUser.username), { lastSeenAt: now });
+        currentUser.lastSeenAt = now;
+        const me = (allUsers || []).find(u => u.username === currentUser.username);
+        if (me) me.lastSeenAt = now;
+      } catch (e) {}
+    }
+
+    function startPresenceHeartbeat() {
+      if (presenceHeartbeatTimer) return;
+      updateMyPresenceNow(true);
+      presenceHeartbeatTimer = setInterval(() => { updateMyPresenceNow(false); }, 30000);
+    }
+
+    function stopPresenceHeartbeat() {
+      if (presenceHeartbeatTimer) {
+        clearInterval(presenceHeartbeatTimer);
+        presenceHeartbeatTimer = null;
+      }
+      presenceLastSentAt = 0;
+    }
+
+    window.openOnlineFriendsModal = () => {
+      if (!currentUser) return;
+      updateMyPresenceNow(true);
+      renderOnlineFriendsList();
+      openModal('online-friends-modal');
+    };
+
+    window.renderOnlineFriendsList = () => {
+      const box = document.getElementById('online-friends-list');
+      const badge = document.getElementById('online-friends-count');
+      if (!box || !currentUser) return;
+      const myFollowing = currentUser.following || [];
+      const myFollowers = currentUser.followers || [];
+      const candidateUsernames = new Set([...myFollowing, ...myFollowers, ...Object.keys(dmThreadsMap || {})]);
+      const onlineFriends = [...candidateUsernames]
+        .filter(uname => uname && uname !== currentUser.username && !isBlockedUser(uname))
+        .map(uname => allUsers.find(u => u.username === uname) || {
+          username: uname,
+          displayName: (dmThreadsMap[uname] || {}).peerName || uname,
+          avatar: (dmThreadsMap[uname] || {}).peerAvatar || ('https://api.dicebear.com/7.x/avataaars/svg?seed=' + uname),
+          lastSeenAt: 0
+        })
+        .filter(u => isUserOnlineNow(u))
+        .sort((a, b) => (Number(b.lastSeenAt || 0) - Number(a.lastSeenAt || 0)));
+      if (badge) {
+        badge.textContent = onlineFriends.length;
+        badge.classList.toggle('hidden', onlineFriends.length === 0);
+      }
+      if (!onlineFriends.length) {
+        box.innerHTML = '<p class="text-center text-zinc-400 py-8">لا يوجد أصدقاء متصلون الآن</p>';
+        return;
+      }
+      box.innerHTML = onlineFriends.map(u => {
+        const dmId = [currentUser.username, u.username].sort().join('_dm_');
+        const safeName = String(u.displayName || u.username || '').replace(/\\/g, '\\\\').replace(/'/g, "\'");
+        const safeAvatar = String(u.avatar || '').replace(/\\/g, '\\\\').replace(/'/g, "\'");
+        return `
+          <div class="flex items-center justify-between p-2 rounded-2xl bg-zinc-50 dark:bg-zinc-800/70 border border-transparent hover:border-emerald-600/40 transition">
+            <button type="button" onclick="closeModal('online-friends-modal'); openChat('dm', '${dmId}', '${safeName}', '@${u.username}', '${safeAvatar}', '${u.username}')" class="flex items-center gap-2.5 flex-1 min-w-0 text-right">
+              <span class="relative shrink-0">
+                <img src="${u.avatar}" class="w-10 h-10 rounded-full object-cover">
+                <span class="absolute bottom-0 left-0 w-3 h-3 bg-emerald-500 rounded-full ring-2 ring-white dark:ring-zinc-900"></span>
+              </span>
+              <span class="min-w-0">
+                <span class="block text-xs font-extrabold truncate">${escapeHtml(u.displayName || u.username)}</span>
+                <span class="block text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">متصل الآن • ${formatLastSeenText(u.lastSeenAt)}</span>
+              </span>
+            </button>
+            <button type="button" onclick="closeModal('online-friends-modal'); openUserProfile('${u.username}')" class="w-7 h-7 rounded-xl bg-zinc-100 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 flex items-center justify-center text-[11px] shrink-0 mr-1.5" title="الملف الشخصي">
+              <i class="fas fa-user"></i>
+            </button>
+          </div>`;
+      }).join('');
+    };
+
     window.renderFriendsAndChats = () => {
       if (!currentUser) return;
       const q = (document.getElementById('friends-search-input').value || '').trim().toLowerCase();
@@ -10202,6 +10337,7 @@ window.submitCreateContent = async () => {
             <div onclick="openChat('dm', '${dmId}', '${u.displayName}', '@${u.username}', '${u.avatar}', '${u.username}')" class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
               <div class="relative shrink-0">
                 <img src="${u.avatar}" class="w-10 h-10 rounded-full object-cover">
+                ${isUserOnlineNow(u) ? `<span class="absolute bottom-0 left-0 w-3 h-3 bg-emerald-500 rounded-full ring-2 ring-white dark:ring-zinc-900"></span>` : ''}
                 ${hasUnread ? `<span class="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-red-600 text-white text-[9px] font-extrabold flex items-center justify-center ring-2 ring-white dark:ring-zinc-900">${u.unreadCount}</span>` : ''}
               </div>
               <div class="truncate">
@@ -10256,6 +10392,16 @@ window.submitCreateContent = async () => {
 
       box.innerHTML = (friendsHtml + groupsHtml) || `<p class="text-center text-xs text-zinc-400 py-8">لا يوجد أصدقاء أو جروبات خاصة بعد</p>`;
       attachFriendLongPress();
+      try {
+        const onlineBadge = document.getElementById('online-friends-count');
+        if (onlineBadge) {
+          const onlineCount = friendUsers.filter(u => isUserOnlineNow(u)).length;
+          onlineBadge.textContent = onlineCount;
+          onlineBadge.classList.toggle('hidden', onlineCount === 0);
+        }
+        const onlineModalEl = document.getElementById('online-friends-modal');
+        if (onlineModalEl && !onlineModalEl.classList.contains('hidden')) renderOnlineFriendsList();
+      } catch (e) {}
     };
 
     function attachFriendLongPress() {
