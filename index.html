@@ -725,6 +725,9 @@
 
         <!-- ===== صفحة الأصدقاء والقصص والمحادثات ===== -->
         <section id="view-friends" class="hidden p-3.5 space-y-3.5 pb-24">
+          <div class="flex items-center justify-between px-0.5">
+            <h2 class="text-lg font-extrabold text-brand-900 dark:text-emerald-300">الرسائل</h2>
+          </div>
           <div>
             <h3 class="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 mb-2">قصص المتابعين (24 ساعة)</h3>
             <div id="stories-bar" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
@@ -735,8 +738,7 @@
             <i class="fas fa-search absolute left-2.5 top-2.5 text-zinc-400 text-xs"></i>
           </div>
 
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-extrabold text-brand-900 dark:text-emerald-300">الرسائل</h3>
+          <div class="flex items-center justify-end gap-2">
             <div class="flex items-center gap-1.5 shrink-0">
               <button onclick="openOnlineFriendsModal()" class="text-[11px] bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-lg font-bold flex items-center gap-1">
                 <span class="relative flex w-2 h-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span> المتصلون <span id="online-friends-count" class="hidden bg-emerald-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full"></span>
@@ -878,10 +880,6 @@
       <div id="chat-theme-wallpaper-layer" class="hidden absolute inset-0 pointer-events-none z-0 bg-cover bg-center"></div>
       <div id="chat-theme-dim-layer" class="hidden absolute inset-0 pointer-events-none z-0 bg-black"></div>
 
-      <div class="relative z-10 shrink-0 px-3.5 pt-2 pb-0.5 flex items-center justify-between">
-        <h2 class="text-base font-extrabold text-brand-900 dark:text-emerald-300">الرسائل</h2>
-        <span class="text-[10px] font-bold text-zinc-400">Quony</span>
-      </div>
       <div class="relative z-10 bg-transparent px-3 py-2 flex items-center justify-between shrink-0">
         <!-- الجهة اليسرى (في RTL = يمين الشاشة بصرياً): زر الخروج + زر السمات -->
         <div class="flex items-center gap-2 shrink-0">
@@ -4600,7 +4598,8 @@ window.openNotificationsPage = () => {
     window.closeUserProfileScreen = () => {
       document.getElementById('user-profile-screen').classList.add('hidden');
       selectedProfileUsername = null;
-      setTopBarVisible(currentMainTab !== 'profile' && currentMainTab !== 'cuts');
+      // القائمة العلوية تظهر فقط في الرئيسية (مخفية في Cuts والأصدقاء والملف الشخصي)
+      setTopBarVisible(currentMainTab === 'home');
     };
 
     window.toggleFollowFromModal = async () => {
@@ -6029,7 +6028,8 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         });
         ensureCutsDataLoaded();
       } else if (tab === 'friends') {
-        topBar.classList.remove('hidden');
+        // القائمة العلوية مخفية في صفحة الأصدقاء/الرسائل (يظهر عنوان "الرسائل" أعلى الصفحة)
+        topBar.classList.add('hidden');
         bottomNav.className = "bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 px-2 py-1 flex items-center justify-around z-30 shrink-0";
         pauseAllCutVideos();
         renderFriendsAndChats();
@@ -6234,7 +6234,6 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       iconBox.innerHTML = avatar ? `<img src="${avatar}" class="w-full h-full object-cover">` : `<i class="fas fa-comments"></i>`;
 
       document.getElementById('chat-screen').classList.remove('hidden');
-      setTopBarVisible(false);
       document.getElementById('stickers-panel').classList.add('hidden');
 
       if (type === 'dm' && peerUsername) {
@@ -6366,8 +6365,6 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       cancelReply();
       document.getElementById('chat-theme-panel').classList.add('hidden');
       document.getElementById('chat-screen').classList.add('hidden');
-      // استعادة القائمة العلوية حسب الصفحة الحالية (تبقى مخفية في الملف الشخصي و Cuts)
-      setTopBarVisible(currentMainTab !== 'profile' && currentMainTab !== 'cuts');
     };
 
     window.setReplyMessage = (msgId) => {
