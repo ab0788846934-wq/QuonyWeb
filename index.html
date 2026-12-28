@@ -736,7 +736,7 @@
           </div>
 
           <div class="flex items-center justify-between gap-2">
-            <h3 class="text-xs font-extrabold text-brand-900 dark:text-emerald-300">الرسائل الخاصة والأصدقاء</h3>
+            <h3 class="text-sm font-extrabold text-brand-900 dark:text-emerald-300">الرسائل</h3>
             <div class="flex items-center gap-1.5 shrink-0">
               <button onclick="openOnlineFriendsModal()" class="text-[11px] bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-lg font-bold flex items-center gap-1">
                 <span class="relative flex w-2 h-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span> المتصلون <span id="online-friends-count" class="hidden bg-emerald-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full"></span>
@@ -752,6 +752,16 @@
 
         <!-- ===== صفحة الملف الشخصي (تبويب المنشورات وتبويب Cuts بأسلوب إنستا) ===== -->
         <section id="view-profile" class="hidden pb-24 pt-3.5 px-3.5 space-y-3.5">
+          <div class="relative flex items-center justify-between px-1">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <h2 id="profile-top-username" class="text-lg font-extrabold text-zinc-900 dark:text-white truncate" dir="ltr"></h2>
+              <button type="button" id="profile-account-arrow-btn" onclick="toggleProfileAccountsMenu(event)" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center justify-center text-[10px] shrink-0" title="تبديل الحساب">
+                <i class="fas fa-chevron-down pointer-events-none"></i>
+              </button>
+            </div>
+            <span class="text-[10px] font-bold text-zinc-400 shrink-0">الملف الشخصي</span>
+            <div id="profile-accounts-menu" class="hidden absolute top-full mt-1.5 right-0 left-0 z-40 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-2xl shadow-2xl p-2 space-y-1 max-h-64 overflow-y-auto"></div>
+          </div>
           <div class="bg-white dark:bg-zinc-900/90 p-3.5 rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm space-y-2.5">
             <div class="flex items-center justify-between gap-2.5">
               <div class="w-16 h-16 rounded-full p-[2px] bg-gradient-to-tr from-emerald-500 via-teal-400 to-brand-800 shrink-0">
@@ -868,6 +878,10 @@
       <div id="chat-theme-wallpaper-layer" class="hidden absolute inset-0 pointer-events-none z-0 bg-cover bg-center"></div>
       <div id="chat-theme-dim-layer" class="hidden absolute inset-0 pointer-events-none z-0 bg-black"></div>
 
+      <div class="relative z-10 shrink-0 px-3.5 pt-2 pb-0.5 flex items-center justify-between">
+        <h2 class="text-base font-extrabold text-brand-900 dark:text-emerald-300">الرسائل</h2>
+        <span class="text-[10px] font-bold text-zinc-400">Quony</span>
+      </div>
       <div class="relative z-10 bg-transparent px-3 py-2 flex items-center justify-between shrink-0">
         <!-- الجهة اليسرى (في RTL = يمين الشاشة بصرياً): زر الخروج + زر السمات -->
         <div class="flex items-center gap-2 shrink-0">
@@ -1062,7 +1076,7 @@
           <button onclick="closeUserProfileScreen()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs">
             <i class="fas fa-arrow-right"></i>
           </button>
-          <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">الملف الشخصي</h3>
+          <h3 id="target-top-username" class="font-extrabold text-base text-zinc-900 dark:text-white truncate max-w-[180px]" dir="ltr"></h3>
         </div>
         <div class="flex items-center gap-1.5">
           <button id="target-admin-btn" onclick="openAdminUserPanel()" class="hidden w-8 h-8 rounded-full bg-brand-800 hover:bg-brand-700 text-white flex items-center justify-center text-xs transition" title="لوحة النظام">
@@ -2667,16 +2681,24 @@
       const cutsSection = document.getElementById('view-cuts');
       if (!scrollArea) return;
 
-      let startX = 0;
-      let startY = 0;
+      let startX = null;
+      let startY = null;
 
       const onTouchStart = (e) => {
         if (!e.touches || !e.touches.length) return;
+        // سحب صور الكاروسيل (Cuts/المنشورات) مخصص لقلب الصور فقط — لا يبدّل الصفحة
+        if (e.target && e.target.closest && e.target.closest('.media-carousel, .media-carousel-track, .media-carousel-slide')) {
+          startX = null;
+          startY = null;
+          return;
+        }
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
       };
 
       const onTouchEnd = (e) => {
+        if (startX === null || startY === null) return;
+        if (e.target && e.target.closest && e.target.closest('.media-carousel, .media-carousel-track, .media-carousel-slide')) return;
         if (!e.changedTouches || !e.changedTouches.length) return;
         const endX = e.changedTouches[0].clientX;
         const endY = e.changedTouches[0].clientY;
@@ -4527,6 +4549,8 @@ window.openNotificationsPage = () => {
       selectedProfileUsername = username;
       targetProfileTab = 'posts';
 
+      const targetTopUname = document.getElementById('target-top-username');
+      if (targetTopUname) targetTopUname.textContent = '@' + userObj.username;
       document.getElementById('target-profile-avatar').src = userObj.avatar;
       document.getElementById('target-profile-name').textContent = userObj.displayName;
       document.getElementById('target-profile-username').textContent = '@' + userObj.username;
@@ -4570,11 +4594,13 @@ window.openNotificationsPage = () => {
       renderFeaturedStoriesBar('target', userObj);
       switchTargetProfileTab('posts');
       document.getElementById('user-profile-screen').classList.remove('hidden');
+      setTopBarVisible(false);
     };
 
     window.closeUserProfileScreen = () => {
       document.getElementById('user-profile-screen').classList.add('hidden');
       selectedProfileUsername = null;
+      setTopBarVisible(currentMainTab !== 'profile' && currentMainTab !== 'cuts');
     };
 
     window.toggleFollowFromModal = async () => {
@@ -5305,8 +5331,26 @@ window.openNotificationsPage = () => {
     }
 
     window.quickSwitchUser = (user) => {
+      // تنظيف جلسة الحساب السابق قبل التبديل (من البروفايل أو شاشة الدخول) لمنع بقايا المستمعات/البيانات
+      try { stopPresenceHeartbeat(); } catch (e) {}
+      try { clearAppListeners(); } catch (e) {}
+      try { closeProfileAccountsMenu(); } catch (e) {}
+      try { document.getElementById('chat-screen').classList.add('hidden'); } catch (e) {}
+      try { document.getElementById('user-profile-screen').classList.add('hidden'); } catch (e) {}
+      activeChat = null;
+      selectedProfileUsername = null;
+      currentChatMessages = [];
+      dmThreadsMap = {};
+      try { chatMessagesCache.clear(); } catch (e) {}
+      try { chatScrollPositions.clear(); } catch (e) {}
+      allUsers = [];
+      allCuts = [];
+      allPosts = [];
+      allStories = [];
+      allGroups = [];
       saveAccountLocally(user);
       loginSuccess(user);
+      try { switchMainTab('home'); } catch (e) {}
       showToast(`تم التبديل إلى ${user.displayName}`);
     };
 
@@ -5942,6 +5986,12 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
     };
 
     // ==================== التنقل بين الصفحات والتبويبات ====================
+    function setTopBarVisible(visible) {
+      const topBar = document.getElementById('top-bar');
+      if (!topBar) return;
+      topBar.classList.toggle('hidden', !visible);
+    }
+
     window.switchMainTab = (tab, opts = {}) => {
       const prevTab = currentMainTab;
       currentMainTab = tab;
@@ -5986,7 +6036,8 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         renderStoriesBar();
         ensureFriendsDataLoaded();
       } else {
-        topBar.classList.remove('hidden');
+        // القائمة العلوية تختفي في صفحة الملف الشخصي وتعود لباقي الصفحات
+        topBar.classList.toggle('hidden', tab === 'profile');
         bottomNav.className = "bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 px-2 py-1 flex items-center justify-around z-30 shrink-0";
         pauseAllCutVideos();
         if (tab === 'profile') updateProfileUI();
@@ -6183,6 +6234,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       iconBox.innerHTML = avatar ? `<img src="${avatar}" class="w-full h-full object-cover">` : `<i class="fas fa-comments"></i>`;
 
       document.getElementById('chat-screen').classList.remove('hidden');
+      setTopBarVisible(false);
       document.getElementById('stickers-panel').classList.add('hidden');
 
       if (type === 'dm' && peerUsername) {
@@ -6314,6 +6366,8 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       cancelReply();
       document.getElementById('chat-theme-panel').classList.add('hidden');
       document.getElementById('chat-screen').classList.add('hidden');
+      // استعادة القائمة العلوية حسب الصفحة الحالية (تبقى مخفية في الملف الشخصي و Cuts)
+      setTopBarVisible(currentMainTab !== 'profile' && currentMainTab !== 'cuts');
     };
 
     window.setReplyMessage = (msgId) => {
@@ -10346,6 +10400,51 @@ window.submitCreateContent = async () => {
       renderOfflineSection();
     };
 
+    // ==================== تبديل الحساب من رأس الملف الشخصي ====================
+    window.toggleProfileAccountsMenu = (ev) => {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      const menu = document.getElementById('profile-accounts-menu');
+      if (!menu) return;
+      const willOpen = menu.classList.contains('hidden');
+      if (!willOpen) {
+        menu.classList.add('hidden');
+        return;
+      }
+      let saved = [];
+      try { saved = JSON.parse(localStorage.getItem('quony_saved_accounts') || '[]'); } catch (e) {}
+      const mine = currentUser ? currentUser.username : '';
+      const rows = saved.map(u => {
+        const isCurrent = u.username === mine;
+        const safeUser = JSON.stringify(u).replace(/'/g, '&#39;');
+        return `<button type="button" onclick="closeProfileAccountsMenu(); quickSwitchUser(JSON.parse(this.dataset.user))" data-user='${safeUser}' class="w-full flex items-center gap-2.5 p-2 rounded-xl ${isCurrent ? 'bg-brand-800/10 border border-brand-800/30' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800 border border-transparent'} text-right transition">
+          <img src="${u.avatar || ''}" class="w-9 h-9 rounded-full object-cover shrink-0">
+          <span class="flex-1 min-w-0">
+            <span class="block text-xs font-extrabold truncate">${escapeHtml(u.displayName || u.username || '')}</span>
+            <span class="block text-[10px] text-zinc-400 truncate" dir="ltr">@${escapeHtml(u.username || '')}</span>
+          </span>
+          ${isCurrent ? '<span class="text-[9px] bg-brand-800 text-white px-1.5 py-0.5 rounded-full font-bold shrink-0">الحالي</span>' : '<span class="text-[10px] font-bold text-brand-800 dark:text-emerald-300 shrink-0">تبديل</span>'}
+        </button>`;
+      }).join('');
+      menu.innerHTML = `
+        <p class="text-[10px] font-extrabold text-zinc-500 px-1 pb-1">تبديل الحساب</p>
+        ${rows || '<p class="text-[11px] text-zinc-400 text-center py-3">لا توجد حسابات محفوظة بعد</p>'}
+        <button type="button" onclick="closeProfileAccountsMenu(); logoutToAuth(true)" class="w-full py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[11px] font-extrabold text-zinc-700 dark:text-zinc-200">+ إضافة حساب</button>
+        <button type="button" onclick="closeProfileAccountsMenu(); logoutToAuth(false)" class="w-full py-2 rounded-xl bg-red-600/10 text-red-600 text-[11px] font-extrabold">تسجيل الخروج</button>`;
+      menu.classList.remove('hidden');
+    };
+
+    window.closeProfileAccountsMenu = () => {
+      const menu = document.getElementById('profile-accounts-menu');
+      if (menu) menu.classList.add('hidden');
+    };
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('profile-accounts-menu');
+      if (!menu || menu.classList.contains('hidden')) return;
+      if (e.target.closest && (e.target.closest('#profile-accounts-menu') || e.target.closest('#profile-account-arrow-btn'))) return;
+      menu.classList.add('hidden');
+    });
+
     window.renderFriendsAndChats = () => {
       if (!currentUser) return;
       const q = (document.getElementById('friends-search-input').value || '').trim().toLowerCase();
@@ -10828,6 +10927,8 @@ window.submitCreateContent = async () => {
       document.getElementById('edit-avatar-preview').src = currentUser.avatar;
       document.getElementById('profile-displayname').textContent = currentUser.displayName;
       document.getElementById('profile-username').textContent = '@' + currentUser.username;
+      const myTopUname = document.getElementById('profile-top-username');
+      if (myTopUname) myTopUname.textContent = '@' + currentUser.username;
       document.getElementById('profile-bio').textContent = currentUser.bio || '';
 
       const myPosts = allPosts.filter(p => p.authorUsername === currentUser.username || (p.collaborators || []).includes(currentUser.username));
