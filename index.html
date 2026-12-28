@@ -1002,6 +1002,28 @@
           <div id="chat-music-list" class="space-y-1 max-h-36 overflow-y-auto no-scrollbar">
             <p class="text-[10px] text-zinc-400 text-center py-2">جاري تحميل الأغاني...</p>
           </div>
+          <!-- معاينة الموسيقى قبل الإرسال -->
+          <div id="chat-music-preview" class="hidden rounded-2xl border border-brand-700/30 bg-brand-800/5 p-3 space-y-2">
+            <p class="text-[10px] font-extrabold text-zinc-500 flex items-center gap-1"><i class="fas fa-eye"></i> معاينة قبل الإرسال</p>
+            <div class="flex items-center gap-2">
+              <div class="relative w-12 h-12 rounded-full bg-brand-800/15 text-brand-800 dark:text-emerald-400 flex items-center justify-center shrink-0 overflow-hidden">
+                <i class="fas fa-music text-sm"></i>
+                <img id="chat-music-preview-cover" src="" class="absolute inset-0 w-full h-full object-cover" alt="" onerror="this.style.display='none'">
+              </div>
+              <div class="min-w-0 flex-1">
+                <p id="chat-music-preview-title" class="text-xs font-extrabold truncate"></p>
+                <p id="chat-music-preview-source" class="text-[10px] text-zinc-400"></p>
+              </div>
+              <button type="button" id="chat-music-preview-play-btn" onclick="toggleChatMusicPreview()" class="w-9 h-9 rounded-full bg-brand-800 text-white flex items-center justify-center shrink-0 shadow-sm">
+                <i class="fas fa-play text-[10px]"></i>
+              </button>
+            </div>
+            <video id="chat-music-preview-media" playsinline class="hidden"></video>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="clearChatMusicPreview()" class="py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[11px] font-extrabold">إلغاء</button>
+              <button type="button" onclick="confirmSendChatMusicPreview()" class="py-2 rounded-xl bg-brand-800 text-white text-[11px] font-extrabold flex items-center justify-center gap-1"><i class="fas fa-paper-plane text-[10px]"></i> إرسال</button>
+            </div>
+          </div>
           <div id="admin-song-upload-box" class="hidden space-y-1.5 pt-1 border-t border-zinc-100 dark:border-zinc-800">
             <p class="text-[10px] font-extrabold text-zinc-600 dark:text-zinc-300">رفع أغنية للجميع (حساب النظام)</p>
             <input type="text" id="admin-song-title" placeholder="اسم الأغنية" class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[11px] focus:outline-none">
@@ -7664,10 +7686,12 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         return;
       }
       box.innerHTML = songs.map(function(s, i) {
-        return '<button type="button" onclick="sendMusicMessageByIndex(' + i + ')" class="w-full flex items-center gap-2 p-1.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 text-right">' +
-          '<div class="w-8 h-8 rounded-full bg-brand-800/15 text-brand-800 dark:text-emerald-400 flex items-center justify-center shrink-0"><i class="fas fa-music text-[10px]"></i></div>' +
+        const isSel = window._chatMusicPreviewSong && window._chatMusicPreviewSong.mediaUrl === s.mediaUrl;
+        return '<button type="button" onclick="selectChatMusicPreview(' + i + ')" class="w-full flex items-center gap-2 p-1.5 rounded-xl text-right transition ' + (isSel ? 'bg-brand-800/15 ring-1 ring-brand-700' : 'bg-zinc-50 dark:bg-zinc-800/80 hover:bg-zinc-100 dark:hover:bg-zinc-800') + '">' +
+          '<div class="w-8 h-8 rounded-full bg-brand-800/15 text-brand-800 dark:text-emerald-400 flex items-center justify-center shrink-0 overflow-hidden">' + (s.coverUrl ? '<img src="' + s.coverUrl + '" class="w-full h-full object-cover">' : '<i class="fas fa-music text-[10px]"></i>') + '</div>' +
           '<div class="min-w-0 flex-1"><p class="text-[11px] font-extrabold truncate">' + escapeHtml(s.title) + '</p>' +
-          '<p class="text-[9px] text-zinc-400">' + (s.source === 'system' ? 'مكتبة النظام' : 'من Cuts') + '</p></div></button>';
+          '<p class="text-[9px] text-zinc-400">' + (s.source === 'system' ? 'مكتبة النظام' : 'من Cuts') + '</p></div>' +
+          (isSel ? '<i class="fas fa-play text-brand-700 text-[10px] shrink-0"></i>' : '') + '</button>';
       }).join('');
     };
 
@@ -7858,6 +7882,90 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       if (panel) panel.classList.add('hidden');
     };
 
+    window._chatMusicPreviewSong = null;
+    window._chatMusicPreviewPlaying = false;
+
+    window.stopChatMusicPreview = function stopChatMusicPreview() {
+      const media = document.getElementById('chat-music-preview-media');
+      if (media) { try { media.pause(); media.currentTime = 0; } catch (e) {} }
+      window._chatMusicPreviewPlaying = false;
+      const playBtn = document.getElementById('chat-music-preview-play-btn');
+      if (playBtn) playBtn.innerHTML = '<i class="fas fa-play text-[10px]"></i>';
+    };
+
+    window.selectChatMusicPreview = function selectChatMusicPreview(i) {
+      const song = (window._chatSongsCache || [])[i];
+      if (!song || !song.mediaUrl) return;
+      stopChatMusicPreview();
+      window._chatMusicPreviewSong = song;
+      refreshChatMusicList();
+      const prev = document.getElementById('chat-music-preview');
+      if (prev) prev.classList.remove('hidden');
+      const cover = document.getElementById('chat-music-preview-cover');
+      if (cover) {
+        cover.style.display = song.coverUrl ? '' : 'none';
+        cover.src = song.coverUrl || '';
+      }
+      const titleEl = document.getElementById('chat-music-preview-title');
+      if (titleEl) titleEl.textContent = song.title || 'أغنية';
+      const sourceEl = document.getElementById('chat-music-preview-source');
+      if (sourceEl) sourceEl.textContent = (song.source === 'system' ? 'مكتبة النظام' : 'من Cuts') + ' • اضغط تشغيل للمعاينة ثم إرسال';
+      const media = document.getElementById('chat-music-preview-media');
+      if (media) { media.src = song.mediaUrl; media.load(); }
+    };
+
+    window.toggleChatMusicPreview = function toggleChatMusicPreview() {
+      const media = document.getElementById('chat-music-preview-media');
+      const playBtn = document.getElementById('chat-music-preview-play-btn');
+      if (!media || !media.src) { showToast('اختر أغنية أولاً'); return; }
+      if (media.paused) {
+        media.play().catch(function() { showToast('تعذر تشغيل المعاينة'); });
+        window._chatMusicPreviewPlaying = true;
+        if (playBtn) playBtn.innerHTML = '<i class="fas fa-pause text-[10px]"></i>';
+        media.onended = function() {
+          window._chatMusicPreviewPlaying = false;
+          if (playBtn) playBtn.innerHTML = '<i class="fas fa-play text-[10px]"></i>';
+        };
+      } else {
+        media.pause();
+        window._chatMusicPreviewPlaying = false;
+        if (playBtn) playBtn.innerHTML = '<i class="fas fa-play text-[10px]"></i>';
+      }
+    };
+
+    window.clearChatMusicPreview = function clearChatMusicPreview() {
+      stopChatMusicPreview();
+      window._chatMusicPreviewSong = null;
+      const prev = document.getElementById('chat-music-preview');
+      if (prev) prev.classList.add('hidden');
+      refreshChatMusicList();
+    };
+
+    window.confirmSendChatMusicPreview = async function confirmSendChatMusicPreview() {
+      const song = window._chatMusicPreviewSong;
+      if (!song || !song.mediaUrl) { showToast('اختر أغنية أولاً'); return; }
+      if (!activeChat) { showToast('افتح محادثة أولاً لإرسال الموسيقى'); return; }
+      stopChatMusicPreview();
+      try {
+        await pushMessageToChat({
+          msgType: 'music',
+          text: song.title || 'أغنية',
+          musicName: song.title || 'أغنية',
+          mediaUrl: song.mediaUrl,
+          coverUrl: song.coverUrl || '',
+          mediaType: song.mediaType || 'video'
+        });
+        showToast('تم إرسال الموسيقى');
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر إرسال الموسيقى');
+        return;
+      }
+      clearChatMusicPreview();
+      const panel = document.getElementById('stickers-panel');
+      if (panel) panel.classList.add('hidden');
+    };
+
     window.toggleMusicMessage = function toggleMusicMessage(btn) {
       const card = btn.closest('.music-msg-card');
       if (!card) return;
@@ -8014,6 +8122,10 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         showToast('ملاحظة غير صالحة');
         return;
       }
+      // حارس منع الفتح المتكرر من أحداث متعددة (pointerup + touchend + click) لنفس النقرة
+      const _openTs = Date.now();
+      if (window._noteOpenGuard && window._noteOpenGuard.id === noteId && (_openTs - window._noteOpenGuard.ts) < 900) return;
+      window._noteOpenGuard = { id: noteId, ts: _openTs };
 
       let n = (allStoryNotes || []).find(function(x) { return String(x.id) === noteId; });
       if (!n && window._allStoryNotesRaw) {
@@ -8111,7 +8223,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
             '</div>' +
           '</div>' +
           '<p id="story-note-live-text" style="margin:0 0 8px;font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word">' + escapeHtml(n.text || '') + '</p>' +
-          '<div id="story-note-view-music">' + musicHtml + '</div>' +
+          '<div id="story-note-live-music">' + musicHtml + '</div>' +
           '<div style="display:flex;align-items:center;gap:12px;margin:12px 0">' +
             '<button type="button" id="story-note-live-like-btn" onclick="toggleStoryNoteLike()" style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#f4f4f5;border:none;font-size:12px;font-weight:800">' +
               '<i class="' + (liked ? 'fas' : 'far') + ' fa-heart" style="color:#f43f5e"></i> <span id="story-note-likes-count">' + likes.length + '</span>' +
@@ -8125,21 +8237,31 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
           '</div>' +
         '</div>';
 
-      // إغلاق عند الضغط على الخلفية فقط — مع حماية من أحداث الفتح نفسها
-      ov.addEventListener('click', function(ev) {
-        if (ev.target === ov) window.closeStoryNoteOverlay();
-      });
-      ov.addEventListener('touchend', function(ev) {
-        if (ev.target === ov) window.closeStoryNoteOverlay();
-      }, { passive: true });
-      ov.addEventListener('pointerup', function(ev) {
-        if (ev.target === ov) window.closeStoryNoteOverlay();
-      });
+      // إغلاق عند الضغط على الخلفية فقط — مع حماية من أحداث الفتح نفسها ونقرة الإغلاق الفورية بعد الفتح
+      ov._openedAt = Date.now();
+      function _closeIfBackdrop(ev) {
+        if (ev.target !== ov) return;
+        if (Date.now() - (ov._openedAt || 0) < 700) return;
+        window.closeStoryNoteOverlay();
+      }
+      ov.addEventListener('click', _closeIfBackdrop);
+      ov.addEventListener('touchend', _closeIfBackdrop, { passive: true });
+      ov.addEventListener('pointerup', _closeIfBackdrop);
       ov.addEventListener('click', function(ev) { ev.stopPropagation(); }, true);
       ov.addEventListener('touchend', function(ev) { ev.stopPropagation(); }, true);
       ov.addEventListener('pointerup', function(ev) { ev.stopPropagation(); }, true);
 
-      document.body.appendChild(ov);
+      try {
+        document.body.appendChild(ov);
+      } catch (e) {
+        console.warn('note overlay append failed', e);
+        openStoryNoteStaticFallback(n);
+        return;
+      }
+      if (!document.getElementById('story-note-live-overlay')) {
+        openStoryNoteStaticFallback(n);
+        return;
+      }
 
       // مزامنة الحقول القديمة إن وُجدت (للتوافق مع دوال like/reply)
       try {
@@ -8149,6 +8271,62 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         }
       } catch (e) {}
     };
+
+    function openStoryNoteStaticFallback(n) {
+      try {
+        if (!n) return;
+        let name = n.authorName || n.displayName || n.authorUsername || '';
+        let avatar = n.authorAvatar || '';
+        try {
+          if (typeof resolveUserProfile === 'function') {
+            const sp = resolveUserProfile(n.authorUsername, n);
+            if (sp) { if (sp.displayName) name = sp.displayName; if (sp.avatar) avatar = sp.avatar; }
+          }
+        } catch (e) {}
+        const likes = Array.isArray(n.likes) ? n.likes : [];
+        const replies = Array.isArray(n.replies) ? n.replies : [];
+        const liked = currentUser && likes.indexOf(currentUser.username) !== -1;
+        const canDelete = currentUser && (n.authorUsername === currentUser.username || (typeof isSystemAdmin === 'function' && isSystemAdmin()));
+        const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        const avEl = document.getElementById('story-note-view-avatar');
+        if (avEl) avEl.src = avatar || '';
+        setText('story-note-view-name', name);
+        setText('story-note-view-text', n.text || '');
+        document.querySelectorAll('#story-note-likes-count').forEach(function(el) { el.textContent = String(likes.length); });
+        document.querySelectorAll('#story-note-replies-count-label').forEach(function(el) { el.textContent = replies.length + ' ردود'; });
+        const delBtn = document.getElementById('story-note-delete-btn');
+        if (delBtn) delBtn.classList.toggle('hidden', !canDelete);
+        const musicBox = document.getElementById('story-note-view-music');
+        if (musicBox) {
+          musicBox.classList.toggle('hidden', !n.mediaUrl);
+          musicBox.innerHTML = n.mediaUrl
+            ? '<div class="music-msg-card flex items-center gap-2.5 p-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800">' +
+                (n.coverUrl ? '<img src="' + n.coverUrl + '" class="music-cover w-10 h-10 rounded-full object-cover shrink-0">' : '<div class="music-cover w-10 h-10 rounded-full bg-brand-700 text-white flex items-center justify-center shrink-0"><i class="fas fa-music"></i></div>') +
+                '<p class="flex-1 min-w-0 text-xs font-extrabold truncate">' + escapeHtml(n.musicName || 'موسيقى') + '</p>' +
+                '<button type="button" onclick="toggleMusicMessage(this)" class="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0"><i class="fas fa-play text-[10px]"></i></button>' +
+                '<video src="' + n.mediaUrl + '" playsinline class="hidden" style="display:none"></video>' +
+              '</div>'
+            : '';
+        }
+        const repliesList = document.getElementById('story-note-replies-list');
+        if (repliesList) {
+          repliesList.innerHTML = replies.length
+            ? replies.map(function(r) {
+                return '<div class="bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/70 dark:border-zinc-700/70 rounded-2xl p-2.5">' +
+                  '<p class="text-[10px] font-extrabold">' + escapeHtml(r.displayName || r.username || '') + '</p>' +
+                  '<p class="text-xs mt-0.5">' + escapeHtml(r.text || '') + '</p></div>';
+              }).join('')
+            : '<p class="text-[11px] text-zinc-400 text-center py-3">لا ردود بعد</p>';
+        }
+        const modal = document.getElementById('story-note-view-modal');
+        if (modal) {
+          modal.classList.remove('hidden');
+          modal.style.display = 'flex';
+        }
+      } catch (e) {
+        console.warn('note static fallback failed', e);
+      }
+    }
 
     // تفويض النقر على فقاعات الملاحظة — capture + touch
     if (!window._noteBubbleDelegateBound) {
@@ -8199,7 +8377,14 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
       } catch (e) {
         console.error(e);
         showToast('تعذر تحديث الإعجاب');
+        return;
       }
+      const nextLikes = has ? likes.filter(function(u) { return u !== currentUser.username; }) : [...likes, currentUser.username];
+      document.querySelectorAll('#story-note-likes-count').forEach(function(el) { el.textContent = String(nextLikes.length); });
+      document.querySelectorAll('#story-note-live-like-btn i, #story-note-like-btn i').forEach(function(icon) {
+        icon.className = (has ? 'far' : 'fas') + ' fa-heart' + (icon.id === '' && icon.closest('#story-note-live-like-btn') ? '' : ' text-rose-500');
+        icon.style.color = '#f43f5e';
+      });
     };
 
     window.sendStoryNoteReply = async function sendStoryNoteReply() {
@@ -8230,6 +8415,7 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
     window.switchStickersSection = (section) => {
       // النقر على القسم المفتوح يغلقه
       stickersActiveSection = (stickersActiveSection === section) ? '' : section;
+      if (stickersActiveSection !== 'music') { try { stopChatMusicPreview(); } catch (e) {} }
       ['music', 'emojis', 'color'].forEach(sec => {
         const secEl = document.getElementById('stickers-section-' + sec);
         if (secEl) secEl.classList.toggle('hidden', stickersActiveSection !== sec);
@@ -8269,6 +8455,8 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
         renderCustomStickers();
         renderCustomEmojisPicker();
         switchStickersSection('');
+      } else {
+        try { stopChatMusicPreview(); } catch (e) {}
       }
     };
 
