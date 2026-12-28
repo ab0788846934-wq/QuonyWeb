@@ -973,25 +973,42 @@
         <button onclick="cancelReply()" class="w-6 h-6 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-500"><i class="fas fa-times text-xs"></i></button>
       </div>
 
-      <div id="chat-text-color-bar" class="hidden relative z-10 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 px-3 py-1.5 shrink-0">
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <span class="text-[9px] font-extrabold text-zinc-500 shrink-0 flex items-center gap-1"><i class="fas fa-palette text-rose-500"></i> لون النص:</span>
-          <button type="button" onclick="setMyTextColor('')" class="px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 text-[9px] font-extrabold shrink-0">افتراضي</button>
-          <button type="button" onclick="setMyTextColor('#e11d48')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#e11d48" title="أحمر"></button>
-          <button type="button" onclick="setMyTextColor('#2563eb')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#2563eb" title="أزرق"></button>
-          <button type="button" onclick="setMyTextColor('#16a34a')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#16a34a" title="أخضر"></button>
-          <button type="button" onclick="setMyTextColor('#d97706')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#d97706" title="برتقالي"></button>
-          <button type="button" onclick="setMyTextColor('#9333ea')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#9333ea" title="بنفسجي"></button>
-          <button type="button" onclick="setMyTextColor('#db2777')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#db2777" title="وردي"></button>
-          <button type="button" onclick="setMyTextColor('#0891b2')" class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow" style="background:#0891b2" title="سماوي"></button>
-          <label class="flex items-center gap-1 shrink-0 cursor-pointer text-[9px] font-bold text-zinc-500">مخصص <input type="color" id="chat-text-color-custom" value="#e11d48" class="w-7 h-7 cursor-pointer bg-transparent" onchange="setMyTextColor(this.value)"></label>
-        </div>
-      </div>
-
       <div id="stickers-panel" class="hidden relative z-10 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 p-3 space-y-2.5 max-h-72 overflow-y-auto shrink-0">
         <button type="button" onclick="openStickersMusicSection()" class="w-full py-2 rounded-xl bg-brand-800/10 hover:bg-brand-800/20 text-brand-800 dark:text-emerald-400 text-[11px] font-extrabold flex items-center justify-center gap-2">
           <i class="fas fa-music"></i> فتح الموسيقى
         </button>
+        <div id="stickers-text-color-box" class="hidden space-y-1.5">
+          <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 flex items-center gap-1">
+            <i class="fas fa-palette text-rose-500 text-[10px]"></i> لون النص
+            <span class="text-[9px] font-bold text-zinc-400">(من المتجر — يظهر على نص رسائلك)</span>
+          </p>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button type="button" onclick="setMyTextColor('')" class="px-2.5 py-1 rounded-full bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 text-[10px] font-extrabold shrink-0">افتراضي</button>
+            <button type="button" onclick="setMyTextColor('#e11d48')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#e11d48" title="أحمر"></button>
+            <button type="button" onclick="setMyTextColor('#2563eb')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#2563eb" title="أزرق"></button>
+            <button type="button" onclick="setMyTextColor('#16a34a')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#16a34a" title="أخضر"></button>
+            <button type="button" onclick="setMyTextColor('#d97706')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#d97706" title="برتقالي"></button>
+            <button type="button" onclick="setMyTextColor('#9333ea')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#9333ea" title="بنفسجي"></button>
+            <button type="button" onclick="setMyTextColor('#db2777')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#db2777" title="وردي"></button>
+            <button type="button" onclick="setMyTextColor('#0891b2')" class="w-7 h-7 rounded-full shrink-0 border-2 border-white shadow hover:scale-110 transition" style="background:#0891b2" title="سماوي"></button>
+            <label class="flex items-center gap-1 shrink-0 cursor-pointer text-[9px] font-bold text-zinc-500">مخصص <input type="color" id="chat-text-color-custom" value="#e11d48" class="w-8 h-8 cursor-pointer bg-transparent" onchange="setMyTextColor(this.value)"></label>
+          </div>
+          <p class="text-[9px] text-zinc-400">اللون الحالي: <span id="stickers-text-color-current" class="font-extrabold">افتراضي</span></p>
+        </div>
+        <div id="stickers-admin-emoji-box" class="hidden space-y-1.5 border-t border-zinc-100 dark:border-zinc-800 pt-2">
+          <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 flex items-center gap-1">
+            <i class="fas fa-upload text-brand-600 text-[10px]"></i> رفع إيموجيات المتجر
+            <span class="text-[9px] font-bold text-zinc-400">(حساب النظام فقط)</span>
+          </p>
+          <div class="flex items-center gap-2">
+            <input type="text" id="admin-store-emoji-name" maxlength="20" placeholder="اسم اختياري (مثال: ديرو)" class="flex-1 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs focus:outline-none min-w-0">
+            <label class="px-3 py-2 rounded-xl bg-brand-800 hover:bg-brand-700 text-white text-[11px] font-extrabold cursor-pointer flex items-center gap-1 shrink-0">
+              <i class="fas fa-upload"></i> رفع
+              <input type="file" accept="image/*" class="hidden" onchange="adminUploadStoreEmoji(event)">
+            </label>
+          </div>
+          <p class="text-[9px] text-zinc-400">تظهر للمشترين «مجموعة ايموجيات ديرو» من المتجر في هذه اللوحة.</p>
+        </div>
         <div>
           <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 mb-1.5 flex items-center gap-1">
             <i class="far fa-smile text-[10px]"></i> إيموجيات مخصصة
@@ -1319,6 +1336,17 @@
           <i class="fas fa-chevron-left text-zinc-400 text-xs"></i>
         </div>
 
+        <div id="admin-store-emojis-settings-entry" class="hidden flex items-center justify-between p-3 rounded-2xl bg-violet-600/10 dark:bg-violet-500/10 border border-violet-500/30 cursor-pointer hover:border-violet-500 transition" onclick="openAdminEmojisPage()">
+          <div class="flex items-center gap-2">
+            <i class="fas fa-store text-violet-600 dark:text-violet-400 text-xs"></i>
+            <div>
+              <p class="text-xs font-bold">رفع إيموجيات المتجر</p>
+              <p class="text-[10px] text-zinc-500">إيموجيات «ديرو» التي تباع في المتجر (حساب النظام)</p>
+            </div>
+          </div>
+          <i class="fas fa-chevron-left text-zinc-400 text-xs"></i>
+        </div>
+
         <div id="admin-reports-settings-entry" class="hidden flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800/80 cursor-pointer hover:border-brand-700 transition" onclick="openAdminReportsPage()">
           <div class="flex items-center gap-2">
             <i class="fas fa-flag text-amber-500 text-xs"></i>
@@ -1343,7 +1371,7 @@
           <button onclick="closeAdminEmojisPage()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs">
             <i class="fas fa-arrow-right"></i>
           </button>
-          <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">إدارة الإيموجيات المخصصة</h3>
+          <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">إدارة الإيموجيات المخصصة • إيموجيات المتجر</h3>
         </div>
         <span id="admin-emojis-count" class="text-[10px] font-bold bg-brand-800/15 text-brand-800 dark:text-emerald-400 px-2 py-0.5 rounded-full">0</span>
       </div>
@@ -3328,6 +3356,8 @@ window.openNotificationsPage = () => {
       if (entry) entry.classList.toggle('hidden', !isSystemAdmin());
       const emojiEntry = document.getElementById('admin-emojis-settings-entry');
       if (emojiEntry) emojiEntry.classList.toggle('hidden', !isSystemAdmin());
+      const storeEmojiEntry = document.getElementById('admin-store-emojis-settings-entry');
+      if (storeEmojiEntry) storeEmojiEntry.classList.toggle('hidden', !isSystemAdmin());
       const deraiAdmin = document.getElementById('derai-admin-settings');
       if (deraiAdmin) {
         deraiAdmin.classList.toggle('hidden', !isSystemAdmin());
@@ -4931,6 +4961,7 @@ window.openNotificationsPage = () => {
       const next = color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : '';
       saveUserStats({ ...stats, textColor: next });
       renderStoreColorPicker();
+      try { refreshStickersTextColorLabel(); } catch (e) {}
       const chatCustom = document.getElementById('chat-text-color-custom');
       if (chatCustom && next) chatCustom.value = next;
       showToast(next ? 'تم تعيين لون نص رسائلك' : 'تمت إعادة لون النص للافتراضي');
@@ -6569,8 +6600,6 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
 
       document.getElementById('chat-screen').classList.remove('hidden');
       document.getElementById('stickers-panel').classList.add('hidden');
-      const colorBar = document.getElementById('chat-text-color-bar');
-      if (colorBar) colorBar.classList.toggle('hidden', !hasStoreItem('colored_text'));
 
       if (type === 'dm' && peerUsername) {
         markDMThreadAsRead(peerUsername);
@@ -7473,6 +7502,45 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       }
     };
 
+    window.adminUploadStoreEmoji = async (e) => {
+      if (!isSystemAdmin()) {
+        showToast('رفع إيموجيات المتجر لحساب النظام فقط');
+        e.target.value = '';
+        return;
+      }
+      const nameInput = document.getElementById('admin-store-emoji-name');
+      const name = ((nameInput && nameInput.value) || '').trim().slice(0, 20) || 'ديرو';
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!String(file.type || '').startsWith('image/')) {
+        showToast('يرجى اختيار صورة فقط');
+        e.target.value = '';
+        return;
+      }
+      showToast('جاري رفع إيموجي المتجر...');
+      try {
+        const up = await uploadMedia(file, null, 'chat');
+        const usedCodes = new Set((allCustomEmojis || []).map(x => Number(x.code)).filter(n => n > 0));
+        let nextCode = 1;
+        while (usedCodes.has(nextCode)) nextCode += 1;
+        await addDoc(collection(db, 'custom_emojis'), {
+          url: up.url,
+          name,
+          code: nextCode,
+          createdAt: Date.now(),
+          createdBy: SYSTEM_ADMIN_USERNAME,
+          isStoreEmoji: true
+        });
+        if (nameInput) nameInput.value = '';
+        showToast('تم رفع الإيموجي — يظهر لمشتري «مجموعة ايموجيات ديرو» في المتجر');
+      } catch (err) {
+        console.error(err);
+        showToast('تعذر رفع الإيموجي: ' + (err.message || ''));
+      } finally {
+        e.target.value = '';
+      }
+    };
+
     window.adminDeleteCustomEmoji = async (emojiId) => {
       if (!isSystemAdmin() || !emojiId) return;
       const ok = await showConfirm('حذف هذا الإيموجي من الموقع للجميع؟', {
@@ -8142,8 +8210,23 @@ window.toggleStoryNoteLike = async function toggleStoryNoteLike() {
         refreshChatMusicList();
         const adminBox = document.getElementById('admin-song-upload-box');
         if (adminBox) adminBox.classList.toggle('hidden', !isSystemAdmin());
+        const colorBox = document.getElementById('stickers-text-color-box');
+        if (colorBox) colorBox.classList.toggle('hidden', !hasStoreItem('colored_text'));
+        const adminEmojiBox = document.getElementById('stickers-admin-emoji-box');
+        if (adminEmojiBox) adminEmojiBox.classList.toggle('hidden', !isSystemAdmin());
+        refreshStickersTextColorLabel();
       }
     };
+
+    function refreshStickersTextColorLabel() {
+      const label = document.getElementById('stickers-text-color-current');
+      if (!label) return;
+      const c = getMyTextColor();
+      label.textContent = c ? c : 'افتراضي';
+      label.style.color = c || '';
+      const custom = document.getElementById('chat-text-color-custom');
+      if (custom && c) custom.value = c;
+    }
 
     window.saveIncomingSticker = (url) => {
       if (!url || !currentUser) return;
