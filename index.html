@@ -742,7 +742,7 @@
                 <span class="relative flex w-2 h-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span> المتصلون <span id="online-friends-count" class="hidden bg-emerald-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full"></span>
               </button>
               <button onclick="openCreatePrivateGroupModal()" class="text-[11px] bg-brand-800 hover:bg-brand-700 text-white px-2.5 py-1 rounded-lg font-bold flex items-center gap-1">
-                <i class="fas fa-users text-[10px]"></i> جروب خاص جديد
+                <i class="fas fa-users text-[10px]"></i> مجموعة جديدة
               </button>
             </div>
           </div>
@@ -1358,7 +1358,11 @@
           <button onclick="closeModal('online-friends-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
         </div>
         <p class="text-[10px] text-zinc-500">الأصدقاء المتصلون الآن — الأحدث اتصالاً أولاً في القائمة</p>
-        <div id="online-friends-list" class="flex-1 overflow-y-auto space-y-1.5 text-xs"></div>
+        <div id="online-friends-list" class="overflow-y-auto space-y-1.5 text-xs max-h-[45vh]"></div>
+        <div id="offline-friends-wrap" class="hidden pt-1">
+          <p class="text-[10px] font-extrabold text-zinc-500 dark:text-zinc-400 pb-1.5">غير متصل الآن — آخر ظهور</p>
+          <div id="offline-friends-list" class="overflow-y-auto space-y-1.5 text-xs max-h-[30vh]"></div>
+        </div>
       </div>
     </div>
 
@@ -10207,6 +10211,15 @@ window.submitCreateContent = async () => {
       return 'قبل ' + days + ' يوم';
     }
 
+    function getPresenceStatusText(u) {
+      if (!u || !u.username) return '';
+      if (u.privacy && u.privacy.showOnline === false) return '';
+      const last = Number(u.lastSeenAt || 0);
+      if (!last) return '';
+      if (isUserOnlineNow(u)) return 'متصل الآن';
+      return 'آخر ظهور ' + formatLastSeenText(last);
+    }
+
     async function updateMyPresenceNow(force) {
       if (!currentUser || !currentUser.username) return;
       const now = Date.now();
@@ -10258,12 +10271,55 @@ window.submitCreateContent = async () => {
         })
         .filter(u => isUserOnlineNow(u))
         .sort((a, b) => (Number(b.lastSeenAt || 0) - Number(a.lastSeenAt || 0)));
+      const offlineFriends = [...candidateUsernames]
+        .filter(uname => uname && uname !== currentUser.username && !isBlockedUser(uname))
+        .map(uname => allUsers.find(u => u.username === uname) || {
+          username: uname,
+          displayName: (dmThreadsMap[uname] || {}).peerName || uname,
+          avatar: (dmThreadsMap[uname] || {}).peerAvatar || ('https://api.dicebear.com/7.x/avataaars/svg?seed=' + uname),
+          lastSeenAt: 0
+        })
+        .filter(u => !isUserOnlineNow(u) && Number(u.lastSeenAt || 0) > 0 && !(u.privacy && u.privacy.showOnline === false))
+        .sort((a, b) => (Number(b.lastSeenAt || 0) - Number(a.lastSeenAt || 0)));
       if (badge) {
         badge.textContent = onlineFriends.length;
         badge.classList.toggle('hidden', onlineFriends.length === 0);
       }
+      const offlineWrap = document.getElementById('offline-friends-wrap');
+      const offlineBox = document.getElementById('offline-friends-list');
+      const renderOfflineSection = () => {
+        if (!offlineWrap || !offlineBox) return;
+        if (!offlineFriends.length) {
+          offlineWrap.classList.add('hidden');
+          offlineBox.innerHTML = '';
+          return;
+        }
+        offlineWrap.classList.remove('hidden');
+        offlineBox.innerHTML = offlineFriends.map(u => {
+          const dmId = [currentUser.username, u.username].sort().join('_dm_');
+        const safeName = String(u.displayName || u.username || '').replace(/\\/g, '\\\\').replace(/'/g, "\'");
+        const safeAvatar = String(u.avatar || '').replace(/\\/g, '\\\\').replace(/'/g, "\'");
+          return `
+          <div class="flex items-center justify-between p-2 rounded-2xl bg-zinc-50 dark:bg-zinc-800/70 border border-transparent hover:border-zinc-300 dark:hover:border-zinc-700 transition opacity-90">
+            <button type="button" onclick="closeModal('online-friends-modal'); openChat('dm', '${dmId}', '${safeName}', '@${u.username}', '${safeAvatar}', '${u.username}')" class="flex items-center gap-2.5 flex-1 min-w-0 text-right">
+              <span class="relative shrink-0">
+                <img src="${u.avatar}" class="w-10 h-10 rounded-full object-cover grayscale-[35%]">
+                <span class="absolute bottom-0 left-0 w-3 h-3 bg-zinc-400 rounded-full ring-2 ring-white dark:ring-zinc-900"></span>
+              </span>
+              <span class="min-w-0">
+                <span class="block text-xs font-extrabold truncate">${escapeHtml(u.displayName || u.username)}</span>
+                <span class="block text-[10px] text-zinc-500 dark:text-zinc-400 font-bold">آخر ظهور ${formatLastSeenText(u.lastSeenAt)}</span>
+              </span>
+            </button>
+            <button type="button" onclick="closeModal('online-friends-modal'); openUserProfile('${u.username}')" class="w-7 h-7 rounded-xl bg-zinc-100 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 flex items-center justify-center text-[11px] shrink-0 mr-1.5" title="الملف الشخصي">
+              <i class="fas fa-user"></i>
+            </button>
+          </div>`;
+        }).join('');
+      };
       if (!onlineFriends.length) {
-        box.innerHTML = '<p class="text-center text-zinc-400 py-8">لا يوجد أصدقاء متصلون الآن</p>';
+        box.innerHTML = '<p class="text-center text-zinc-400 py-4">لا يوجد أصدقاء متصلون الآن</p>';
+        renderOfflineSection();
         return;
       }
       box.innerHTML = onlineFriends.map(u => {
@@ -10287,6 +10343,7 @@ window.submitCreateContent = async () => {
             </button>
           </div>`;
       }).join('');
+      renderOfflineSection();
     };
 
     window.renderFriendsAndChats = () => {
@@ -10344,6 +10401,7 @@ window.submitCreateContent = async () => {
                 <div class="flex items-center gap-1.5">
                   <p class="text-xs font-extrabold truncate">${escapeHtml(u.displayName)}</p>
                   ${hasUnread ? `<span class="text-[9px] bg-red-600 text-white px-1.5 py-0.5 rounded-full font-bold">رسالة جديدة</span>` : ''}
+                  ${getPresenceStatusText(u) ? `<span class="text-[9px] px-1.5 py-0.5 rounded-full font-bold shrink-0 ${isUserOnlineNow(u) ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'}">${getPresenceStatusText(u)}</span>` : ''}
                 </div>
                 <p class="text-[10px] ${hasUnread ? 'text-red-600 dark:text-red-400 font-bold' : 'text-zinc-400'} truncate">${escapeHtml(u.lastText || '@' + u.username)}</p>
               </div>
