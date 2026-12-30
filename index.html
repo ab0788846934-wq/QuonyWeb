@@ -1,6 +1,28 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+  <script>
+    /* إخفاء شاشة الدخول فوراً إن وُجدت جلسة محفوظة — قبل تحميل باقي الصفحة */
+    (function () {
+      try {
+        if (localStorage.getItem('quony_active_user')) {
+          document.documentElement.classList.add('quony-has-session');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    html.quony-has-session #auth-screen {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    html.quony-has-session #main-app {
+      display: flex !important;
+      visibility: visible !important;
+    }
+  </style>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Quony - تواصل اجتماعي</title>
@@ -422,6 +444,47 @@
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
     }
+
+    /* سلاسة عامة بدون مظهر "ذكاء اصطناعي" */
+    html {
+      scroll-behavior: smooth;
+    }
+    #app, #main-app {
+      -webkit-font-smoothing: antialiased;
+    }
+    /* استجابة أسرع للمس */
+    button, a, .nav-btn, [onclick], [role="button"] {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active, .nav-btn:active, [onclick]:active {
+      transform: scale(0.97);
+      transition: transform 0.08s ease-out;
+    }
+    /* تقليل عبء الظلال الثقيلة */
+    .shadow-2xl {
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08) !important;
+    }
+    .dark .shadow-2xl {
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35) !important;
+    }
+    /* تسريع الرسم للمناطق الثقيلة */
+    #chat-messages-box,
+    #posts-feed-list,
+    #cuts-feed-container,
+    #stories-bar {
+      content-visibility: auto;
+      contain: content;
+    }
+    #cuts-feed-container .cut-snap-item {
+      content-visibility: auto;
+      contain: layout style paint;
+    }
+    /* انتقالات خفيفة طبيعية */
+    .smooth-ui {
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
     .transition { transition-duration: 120ms !important; }
     .duration-200 { transition-duration: 120ms !important; }
     .duration-300 { transition-duration: 150ms !important; }
@@ -655,7 +718,7 @@
               </button>
 
               <button onclick="openStoreModal()" class="flex flex-col items-center gap-1 group">
-                <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-violet-600 to-fuchsia-500 text-white flex items-center justify-center text-sm shadow-sm group-active:scale-95 transition">
+                <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-brand-700 to-emerald-500 text-white flex items-center justify-center text-sm shadow-sm group-active:scale-95 transition">
                   <i class="fas fa-store"></i>
                 </div>
                 <span class="text-[10px] font-extrabold text-zinc-700 dark:text-zinc-200">المتجر</span>
@@ -683,7 +746,6 @@
                     </div>
                     <div class="min-w-0">
                       <p class="text-[11px] font-extrabold text-zinc-900 dark:text-white truncate">المستوى <span id="hud-level-text">1</span> • <span id="hud-points">0</span> نقطة</p>
-                      <p class="text-[9px] text-zinc-500">رسائل الغرف: <span id="hud-room-msgs">0</span> (كل 30 رسالة = +1 نقطة، كل 100 نقطة = +1 مستوى)</p>
                     </div>
                     <button onclick="openModal('missions-modal')" class="text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full shrink-0 mr-auto">
                       مهمات
@@ -693,7 +755,6 @@
                     <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-300 text-amber-800 flex items-center justify-center text-[10px] shadow-sm shrink-0"><i class="fas fa-coins"></i></span>
                     <span id="hud-coins" class="text-xs font-extrabold text-amber-700 dark:text-amber-300">0</span>
                     <span class="text-[9px] font-bold text-amber-600/80 dark:text-amber-400/80">كوينز</span>
-                    <span class="text-[9px] text-amber-600/70 dark:text-amber-400/70 mr-auto">كل 60 رسالة = +5 كوينز</span>
                     <i class="fas fa-store text-[10px] text-amber-600 dark:text-amber-400"></i>
                   </button>
                 </div>
@@ -864,7 +925,7 @@
       </main>
 
       <!-- القائمة السفلية -->
-      <nav id="bottom-nav" class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 px-2 py-1 flex items-center justify-around z-30 shrink-0">
+      <nav id="bottom-nav" class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-sm border-t border-zinc-200 dark:border-zinc-800 px-2 py-1 flex items-center justify-around z-30 shrink-0">
         <button onclick="switchMainTab('home')" id="nav-home" class="nav-btn flex flex-col items-center py-1 px-2 text-brand-800 dark:text-emerald-400 font-bold">
           <i class="fas fa-home text-base"></i>
           <span class="text-[9px] mt-0.5">الرئيسية</span>
@@ -928,7 +989,7 @@
       </div>
 
       <!-- لوحة التحكم بالسمة: خلفية من الجهاز + نسبة الضبابية + نسبة التعتيم -->
-      <div id="chat-theme-panel" class="hidden relative z-10 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800 p-3 space-y-2.5 text-xs shrink-0">
+      <div id="chat-theme-panel" class="hidden relative z-10 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-sm border-b border-zinc-200 dark:border-zinc-800 p-3 space-y-2.5 text-xs shrink-0">
         <div class="flex items-center justify-between">
           <span class="font-extrabold text-[11px] text-brand-800 dark:text-emerald-400"><i class="fas fa-palette ml-1"></i>تخصيص سمة الدردشة</span>
           <div class="flex items-center gap-2">
@@ -1170,7 +1231,7 @@
 
     <!-- ==================== صفحة ملف شخصي لأي حساب ==================== -->
     <div id="user-profile-screen" class="hidden app-shell-fixed bg-stone-50 dark:bg-zinc-950 z-40 flex flex-col overflow-y-auto no-scrollbar">
-      <div class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-3.5 py-2.5 flex items-center justify-between sticky top-0 z-20">
+      <div class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-sm border-b border-zinc-200/80 dark:border-zinc-800/80 px-3.5 py-2.5 flex items-center justify-between sticky top-0 z-20">
         <div class="flex items-center gap-2">
           <button onclick="closeUserProfileScreen()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs">
             <i class="fas fa-arrow-right"></i>
@@ -1580,7 +1641,7 @@
           <h3 class="font-extrabold text-xs text-amber-600 dark:text-amber-400"><i class="fas fa-tasks ml-1"></i>المهمات مقابل النقاط</h3>
           <button onclick="closeModal('missions-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
         </div>
-        <p class="text-[10px] text-zinc-500">أنجز المهمة أولاً ليتم تفعيل زر الاستلام • كل 30 رسالة في الغرف = +1 نقطة، وكل 100 نقطة = +1 مستوى.</p>
+        <p class="text-[10px] text-zinc-500">أنجز المهمة أولاً ليتم تفعيل زر الاستلام • اجمع النقاط لرفع مستواك.</p>
         <div id="missions-list" class="space-y-2"></div>
       </div>
     </div>
@@ -1614,7 +1675,7 @@
           </span>
           <span id="store-coins-balance" class="text-sm font-extrabold text-amber-700 dark:text-amber-300">0</span>
         </div>
-        <p class="text-[10px] text-zinc-500">اجمع الكوينز بإرسال الرسائل: كل 60 رسالة = +5 كوينز. الأسعار بالكوينز.</p>
+        <p class="text-[10px] text-zinc-500">اشترِ الإطارات والعناصر بالكوينز.</p>
         <div id="store-items-list" class="space-y-2.5"></div>
         <div id="store-colored-text-box" class="hidden space-y-2 bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-3">
           <p class="text-[11px] font-extrabold text-zinc-800 dark:text-zinc-100">لون نص رسائلي</p>
@@ -2406,6 +2467,23 @@
     ];
 
     let currentUser = null;
+
+    /** جدولة إعادة الرسم مرة واحدة لكل إطار — يمنع التعليق عند تدفق البيانات */
+    const __renderTimers = new Map();
+    function scheduleRender(key, fn, delayMs) {
+      const d = typeof delayMs === 'number' ? delayMs : 32;
+      if (__renderTimers.has(key)) return;
+      const t = setTimeout(function () {
+        __renderTimers.delete(key);
+        try {
+          requestAnimationFrame(function () { try { fn(); } catch (e) { console.warn(key, e); } });
+        } catch (e) {
+          try { fn(); } catch (e2) {}
+        }
+      }, d);
+      __renderTimers.set(key, t);
+    }
+
     let currentMainTab = 'home';
     let allUsers = [];
     let allPosts = [];
@@ -4534,6 +4612,7 @@ window.openNotificationsPage = () => {
         mainApp.classList.add('hidden');
         mainApp.classList.remove('flex');
       }
+      try { document.documentElement.classList.add('quony-has-session'); } catch (e) {}
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('system-message-page').classList.remove('hidden');
     }
@@ -5086,7 +5165,7 @@ window.openNotificationsPage = () => {
       lvlEl.textContent = stats.level;
       document.getElementById('hud-level-text').textContent = stats.level;
       document.getElementById('hud-points').textContent = stats.totalPoints;
-      document.getElementById('hud-room-msgs').textContent = stats.roomMessages;
+      const _hrm = document.getElementById('hud-room-msgs'); if (_hrm) _hrm.textContent = stats.roomMessages;
       const legacy = document.getElementById('hud-level-progress');
       if (legacy) legacy.style.width = `${stats.progressPct}%`;
       const circle = document.getElementById('hud-level-circle');
@@ -5773,6 +5852,7 @@ window.openNotificationsPage = () => {
       hideSystemMessagePage();
       try { backToAuthWelcome(); } catch (e) {}
       localStorage.removeItem('quony_active_user');
+      try { document.documentElement.classList.remove('quony-has-session'); } catch (e) {}
       if (!keepSaved) {
         // إبقاء الحسابات المحفوظة لكن إزالة النشط فقط (السلوك الحالي)
       }
@@ -6965,8 +7045,19 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       });
     }
 
+    let __lastChatRenderSig = '';
     function renderChatMessages(msgs) {
       const box = document.getElementById('chat-messages-box');
+      if (!box) return;
+      // توقيع سريع: آخر 3 رسائل + العدد — تجنب إعادة البناء الثقيلة بلا داعٍ
+      try {
+        const m = msgs || [];
+        const tail = m.slice(-3).map(function(x) { return (x.id || '') + ':' + (x.text || '').length + ':' + ((x.likes && x.likes.length) || 0); }).join('|');
+        const sig = m.length + '#' + tail;
+        if (sig === __lastChatRenderSig && box.childElementCount > 0) return;
+        __lastChatRenderSig = sig;
+      } catch (e) {}
+
       const previousScrollTop = box.scrollTop;
       const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
       if (!msgs.length) {
@@ -9706,7 +9797,15 @@ window.submitCreateContent = async () => {
     }
 
     function syncCutsOverlayAndFeed(forceRebuild = false) {
+      if (forceRebuild) {
+        syncCutsOverlayAndFeedNow(true);
+        return;
+      }
+      scheduleRender('cuts-feed', function() { syncCutsOverlayAndFeedNow(false); }, 48);
+    }
+    function syncCutsOverlayAndFeedNow(forceRebuild = false) {
       const container = document.getElementById('cuts-feed-container');
+      if (!container) return;
       const orderedCuts = getOrderedCutsForFeed(forceRebuild);
       const watchedSet = new Set(getWatchedCuts());
 
@@ -10301,7 +10400,11 @@ window.submitCreateContent = async () => {
     };
 
     function renderPostsFeed() {
+      scheduleRender('posts-feed', function() { renderPostsFeedNow(); }, 48);
+    }
+    function renderPostsFeedNow() {
       const box = document.getElementById('posts-feed-list');
+      if (!box) return;
       const visiblePosts = allPosts.filter(p => !isBlockedUser(p.authorUsername));
       if (!visiblePosts.length) {
         box.innerHTML = `<p class="text-center text-xs text-zinc-400 py-8">لا توجد منشورات بعد. انشر أول منشور الآن!</p>`;
@@ -10358,6 +10461,9 @@ window.submitCreateContent = async () => {
       try { hydrateMediaCarousels(box); } catch (e) {}
 
     function renderStoriesBar() {
+      scheduleRender('stories-bar', function() { renderStoriesBarNow(); }, 40);
+    }
+    function renderStoriesBarNow() {
       const bar = document.getElementById('stories-bar');
       if (!bar) return;
       const myNote = (allStoryNotes || []).find(n => n.authorUsername === currentUser?.username);
