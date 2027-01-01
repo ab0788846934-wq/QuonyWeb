@@ -2610,6 +2610,7 @@
     let pendingProfanityText = '';
     const BANNED_WORDS = ['كس','تس','كث','تث','منيك','قحبة','كحبة','أحبة','شرموط','ثرموط','شرموطة','ثرموطة','قحب','كحب','طيز','تيز'];
     let peerLastReadAt = 0; // for DM read receipts
+    let forceChatScrollBottom = false;
     let readStatusUnsubscribe = null;
     let appUnsubscribers = [];
     let listenersInitializedFor = null;
@@ -4039,9 +4040,15 @@ window.openNotificationsPage = () => {
       }
     }
 
+    let __lastMarkReadPeer = '';
+    let __lastMarkReadAt = 0;
     async function markDMThreadAsRead(peerUsername) {
       if (!currentUser || !peerUsername) return;
       const now = Date.now();
+      // منع الكتابة المتكررة على كل لقطة (كل 1.2 ثانية كحد أقصى لنفس المحادثة)
+      if (__lastMarkReadPeer === peerUsername && (now - __lastMarkReadAt) < 1200) return;
+      __lastMarkReadPeer = peerUsername;
+      __lastMarkReadAt = now;
       try {
         await setDoc(doc(db, "users", currentUser.username, "dm_threads", peerUsername), {
           unreadCount: 0,
@@ -6790,6 +6797,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       const openedByUsername = currentUser.username;
       const chatCacheKey = `${openedByUsername}:${id}`;
       activeChat = { type, id, title, sub, avatar, peerUsername };
+      forceChatScrollBottom = true;
       cancelReply();
       document.getElementById('chat-mention-suggestions').classList.add('hidden');
       document.getElementById('chat-theme-panel').classList.add('hidden');
@@ -6841,13 +6849,16 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       const cachedMessages = chatMessagesCache.get(chatCacheKey);
       currentChatMessages = cachedMessages ? [...cachedMessages] : [];
       if (cachedMessages) {
+        forceChatScrollBottom = true;
         renderChatMessages(currentChatMessages);
-        const savedScrollTop = chatScrollPositions.get(chatCacheKey);
-        if (Number.isFinite(savedScrollTop)) {
+        // دائماً عند الفتح انزل لآخر الرسائل
+        requestAnimationFrame(() => {
+          if (!activeChat || activeChat.id !== id || !msgBox) return;
+          msgBox.scrollTop = msgBox.scrollHeight;
           requestAnimationFrame(() => {
-            if (activeChat?.id === id && msgBox) msgBox.scrollTop = savedScrollTop;
+            if (activeChat && activeChat.id === id && msgBox) msgBox.scrollTop = msgBox.scrollHeight;
           });
-        }
+        });
       } else if (msgBox) {
         msgBox.innerHTML = `<div class="text-center text-xs text-zinc-400 py-12"><i class="fas fa-spinner fa-spin text-lg text-brand-700 mb-2"></i><p class="mt-2">جاري تحميل الرسائل...</p></div>`;
       }
@@ -6875,6 +6886,10 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
           sorted = sorted.slice(-60);
         }
         currentChatMessages = sorted;
+        // أثناء فتح الخاص: حدّث القراءة فوراً حتى تظهر «تمت المشاهدة» للطرف الآخر دون انتظار الرد
+        if (type === 'dm' && peerUsername) {
+          markDMThreadAsRead(peerUsername);
+        }
         chatMessagesCache.set(chatCacheKey, [...sorted]);
         // حدّ للذاكرة كي لا تتضخم الجلسة مع كثرة الغرف.
         while (chatMessagesCache.size > 30) {
@@ -6933,6 +6948,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         if (peerUsername) {
           readStatusUnsubscribe = onSnapshot(doc(db, "chats", id, "read_status", peerUsername), (dSnap) => {
             peerLastReadAt = dSnap.exists() ? (dSnap.data().lastReadAt || 0) : 0;
+            try { __lastChatRenderSig = ''; } catch (e) {}
             if (currentChatMessages.length) renderChatMessages(currentChatMessages);
           });
         }
@@ -6995,7 +7011,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
     };
 
     window.toggleMessageReaction = async (msgId, emoji) => {
-      if (!activeChat) return;
+      if (!activeChat || !currentUser) return;
       const msg = currentChatMessages.find(m => m.id === msgId);
       if (!msg) return;
       const reactions = { ...(msg.reactions || {}) };
@@ -7010,7 +7026,16 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       } else {
         reactions[emoji] = [...users];
       }
-      await updateDoc(doc(db, "chats", activeChat.id, "messages", msgId), { reactions });
+      // تحديث فوري محلياً حتى يظهر التفاعل مباشرة
+      msg.reactions = reactions;
+      try { __lastChatRenderSig = ''; } catch (e) {}
+      try { renderChatMessages(currentChatMessages); } catch (e) {}
+      try {
+        await updateDoc(doc(db, "chats", activeChat.id, "messages", msgId), { reactions });
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر حفظ التفاعل');
+      }
     };
 
     window.toggleGoldenLike = async (msgId) => {
@@ -7148,11 +7173,18 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
     function renderChatMessages(msgs) {
       const box = document.getElementById('chat-messages-box');
       if (!box) return;
-      // توقيع سريع: آخر 3 رسائل + العدد — تجنب إعادة البناء الثقيلة بلا داعٍ
+      // توقيع سريع يشمل التفاعلات وحالة المشاهدة حتى لا تُفوَّت تحديثاتها
       try {
         const m = msgs || [];
-        const tail = m.slice(-3).map(function(x) { return (x.id || '') + ':' + (x.text || '').length + ':' + ((x.likes && x.likes.length) || 0); }).join('|');
-        const sig = m.length + '#' + tail;
+        const tail = m.slice(-8).map(function(x) {
+          var r = x.reactions || {};
+          var rKeys = Object.keys(r).sort().map(function(k) {
+            return k + ':' + ((r[k] && r[k].length) || 0);
+          }).join(',');
+          var g = (x.goldenLikes && x.goldenLikes.length) || (x.goldenLiker ? 1 : 0);
+          return (x.id || '') + ':' + (x.text || '').length + ':' + rKeys + ':g' + g;
+        }).join('|');
+        const sig = m.length + '#' + tail + '#read:' + Number(peerLastReadAt || 0);
         if (sig === __lastChatRenderSig && box.childElementCount > 0) return;
         __lastChatRenderSig = sig;
       } catch (e) {}
@@ -7362,8 +7394,19 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       }).join('');
 
       attachSwipeAndLongPress();
-      if (wasNearBottom) box.scrollTop = box.scrollHeight;
-      else box.scrollTop = previousScrollTop;
+      if (forceChatScrollBottom) {
+        box.scrollTop = box.scrollHeight;
+        requestAnimationFrame(() => {
+          try {
+            box.scrollTop = box.scrollHeight;
+            forceChatScrollBottom = false;
+          } catch (e) {}
+        });
+      } else if (wasNearBottom) {
+        box.scrollTop = box.scrollHeight;
+      } else {
+        box.scrollTop = previousScrollTop;
+      }
     }
 
     async function pushMessageToChat(payload) {
