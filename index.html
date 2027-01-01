@@ -1897,6 +1897,30 @@
       </div>
     </div>
 
+    
+    <!-- محرر الإعجابات — حساب like فقط -->
+    <div id="likes-editor-modal" class="hidden fixed inset-0 bg-black/60 z-[90] flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
+          <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">تعديل عدد الإعجابات</h3>
+          <button type="button" onclick="closeModal('likes-editor-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
+        </div>
+        <p id="likes-editor-target-label" class="text-[10px] text-zinc-500"></p>
+        <div class="flex items-center justify-center gap-3">
+          <button type="button" onclick="nudgeLikesEditor(-1)" class="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800 text-lg font-extrabold">−</button>
+          <input type="number" id="likes-editor-input" min="0" step="1" class="w-28 text-center text-xl font-extrabold py-2 rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 focus:outline-none focus:border-brand-700" dir="ltr">
+          <button type="button" onclick="nudgeLikesEditor(1)" class="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800 text-lg font-extrabold">+</button>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" onclick="setLikesEditorValue(0)" class="py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold">0</button>
+          <button type="button" onclick="setLikesEditorValue(10)" class="py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold">10</button>
+          <button type="button" onclick="setLikesEditorValue(100)" class="py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold">100</button>
+          <button type="button" onclick="setLikesEditorValue(1000)" class="py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold">1000</button>
+        </div>
+        <button type="button" onclick="saveLikesEditor()" class="w-full py-2.5 rounded-2xl bg-brand-800 text-white text-xs font-extrabold">حفظ</button>
+      </div>
+    </div>
+
     <!-- عرض الملاحظة كاملة -->
     <div id="story-note-view-modal" class="hidden fixed inset-0 bg-black/60 z-[71] flex items-end sm:items-center justify-center p-3">
       <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 shadow-2xl max-h-[90vh] flex flex-col">
@@ -4023,6 +4047,20 @@ window.openNotificationsPage = () => {
 
     function isSystemAdmin(user = currentUser) {
       return Boolean(user && user.username === SYSTEM_ADMIN_USERNAME);
+    }
+
+    /** حساب تعديل الإعجابات */
+    const LIKES_EDITOR_USERNAME = 'like';
+    function isLikesEditor(user = currentUser) {
+      return Boolean(user && String(user.username || '').toLowerCase() === LIKES_EDITOR_USERNAME);
+    }
+
+    function getDisplayLikesCount(item) {
+      if (!item) return 0;
+      if (typeof item.likesCount === 'number' && !isNaN(item.likesCount) && item.likesCount >= 0) {
+        return Math.floor(item.likesCount);
+      }
+      return (item.likes || []).length;
     }
 
     function getDisplayFollowersCount(userObj) {
@@ -9729,7 +9767,7 @@ window.submitCreateContent = async () => {
       if (likeIconWrap) {
         likeIconWrap.className = `cut-like-icon flex items-center justify-center text-2xl drop-shadow-lg ${liked ? 'text-red-500' : 'text-white'}`;
       }
-      if (likeCountEl) likeCountEl.textContent = String((cut.likes || []).length);
+      if (likeCountEl) likeCountEl.textContent = String(getDisplayLikesCount(cut));
       if (commentCountEl) commentCountEl.textContent = String(commentsCount);
       if (saveIconWrap) {
         saveIconWrap.className = `cut-save-icon flex items-center justify-center text-xl drop-shadow-lg ${isCutSaved(realId) ? 'text-amber-400' : 'text-white'}`;
@@ -9902,8 +9940,9 @@ window.submitCreateContent = async () => {
                 <div class="cut-like-icon flex items-center justify-center text-2xl drop-shadow-lg ${liked ? 'text-red-500' : 'text-white'}">
                   <i class="fas fa-heart"></i>
                 </div>
-                <span class="cut-like-count text-xs font-bold mt-0.5 drop-shadow">${(cut.likes || []).length}</span>
+                <span class="cut-like-count text-xs font-bold mt-0.5 drop-shadow">${getDisplayLikesCount(cut)}</span>
               </button>
+              ${isLikesEditor() ? `<button type="button" onclick="openLikesEditor('cut','${realCutId}',event)" class="w-7 h-7 rounded-full bg-black/45 text-white text-[10px] flex items-center justify-center border border-white/20" title="تعديل الإعجابات"><i class="fas fa-pen"></i></button>` : ''}
 
               <button onclick="openCutComments('${realCutId}')" class="flex flex-col items-center">
                 <div class="flex items-center justify-center text-2xl text-white drop-shadow-lg">
@@ -10002,6 +10041,80 @@ window.submitCreateContent = async () => {
       }
     }
 
+    
+    let likesEditorCtx = null; // { type: 'cut'|'post', id: string }
+
+    window.openLikesEditor = function openLikesEditor(type, id, event) {
+      if (event) { try { event.preventDefault(); event.stopPropagation(); } catch (e) {} }
+      if (!isLikesEditor()) {
+        showToast('غير متاح لحسابك');
+        return;
+      }
+      if (!type || !id) return;
+      const realId = type === 'cut' && String(id).startsWith('repost_')
+        ? (String(id).split('_').slice(2).join('_') || id)
+        : id;
+      let item = null;
+      if (type === 'cut') item = (allCuts || []).find(c => c.id === realId);
+      else if (type === 'post') item = (allPosts || []).find(p => p.id === realId);
+      if (!item) {
+        showToast('العنصر غير موجود');
+        return;
+      }
+      likesEditorCtx = { type: type, id: realId };
+      const input = document.getElementById('likes-editor-input');
+      const label = document.getElementById('likes-editor-target-label');
+      if (input) input.value = String(getDisplayLikesCount(item));
+      if (label) label.textContent = (type === 'cut' ? 'Cut' : 'منشور') + ' • ' + realId.slice(0, 12);
+      openModal('likes-editor-modal');
+    };
+
+    window.nudgeLikesEditor = function nudgeLikesEditor(delta) {
+      const input = document.getElementById('likes-editor-input');
+      if (!input) return;
+      let v = parseInt(input.value, 10);
+      if (isNaN(v) || v < 0) v = 0;
+      v = Math.max(0, v + Number(delta || 0));
+      input.value = String(v);
+    };
+
+    window.setLikesEditorValue = function setLikesEditorValue(v) {
+      const input = document.getElementById('likes-editor-input');
+      if (!input) return;
+      input.value = String(Math.max(0, Math.floor(Number(v) || 0)));
+    };
+
+    window.saveLikesEditor = async function saveLikesEditor() {
+      if (!isLikesEditor() || !likesEditorCtx) return;
+      const input = document.getElementById('likes-editor-input');
+      let v = parseInt(input && input.value, 10);
+      if (isNaN(v) || v < 0) v = 0;
+      v = Math.floor(v);
+      const { type, id } = likesEditorCtx;
+      try {
+        if (type === 'cut') {
+          const ref = doc(db, 'chats', CUTS_STREAM_CHAT_ID, 'messages', id);
+          await updateDoc(ref, { likesCount: v });
+          const cut = (allCuts || []).find(c => c.id === id);
+          if (cut) {
+            cut.likesCount = v;
+            findCutCardElements(id).forEach(el => updateCutCardOverlay(cut, el));
+          }
+        } else if (type === 'post') {
+          await updateDoc(doc(db, 'posts', id), { likesCount: v });
+          const p = (allPosts || []).find(x => x.id === id);
+          if (p) p.likesCount = v;
+          try { renderPostsFeed(); } catch (e) {}
+        }
+        closeModal('likes-editor-modal');
+        showToast('تم تحديث الإعجابات إلى ' + v);
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر حفظ العدد');
+      }
+    };
+
+
     window.toggleLikeCut = async (cutId, opts = {}) => {
       if (!currentUser || !cutId) return;
       const realId = String(cutId).startsWith('repost_')
@@ -10022,6 +10135,10 @@ window.submitCreateContent = async () => {
         ? (cut.likes || []).filter(u => u !== currentUser.username)
         : [...new Set([...(cut.likes || []), currentUser.username])];
       cut.likes = nextLikes;
+      // إن وُجد likesCount ثابت من محرر like — حدّثه مع الإعجاب الحقيقي
+      if (typeof cut.likesCount === 'number') {
+        cut.likesCount = Math.max(0, cut.likesCount + (alreadyLiked ? -1 : 1));
+      }
 
       // حدّث كل البطاقات المرتبطة بنفس المقطع (الأصلي + إعادة النشر)
       findCutCardElements(realId).forEach(el => {
@@ -10031,9 +10148,13 @@ window.submitCreateContent = async () => {
 
       try {
         const ref = doc(db, "chats", CUTS_STREAM_CHAT_ID, "messages", realId);
-        await updateDoc(ref, {
+        const cutUpdate = {
           likes: alreadyLiked ? arrayRemove(currentUser.username) : arrayUnion(currentUser.username)
-        });
+        };
+        if (typeof cut.likesCount === 'number') {
+          cutUpdate.likesCount = cut.likesCount;
+        }
+        await updateDoc(ref, cutUpdate);
       } catch (e) {
         // تراجع محلي عند الفشل
         cut.likes = alreadyLiked
@@ -10439,8 +10560,9 @@ window.submitCreateContent = async () => {
             ${media}
             <div class="pt-1.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center gap-4 text-[11px]">
               <button onclick="toggleLikePost('${p.id}')" class="flex items-center gap-1 ${liked ? 'text-red-500 font-bold' : 'text-zinc-500'}">
-                <i class="fas fa-heart"></i> <span>${(p.likes || []).length} إعجاب</span>
+                <i class="fas fa-heart"></i> <span>${getDisplayLikesCount(p)} إعجاب</span>
               </button>
+              ${isLikesEditor() ? `<button type="button" onclick="openLikesEditor('post','${p.id}',event)" class="text-[10px] font-bold text-brand-700 dark:text-emerald-400 px-1.5 py-0.5 rounded-lg bg-brand-800/10">تعديل</button>` : ''}
             </div>
           </div>
         `;
@@ -10449,12 +10571,27 @@ window.submitCreateContent = async () => {
 
     window.toggleLikePost = async (postId) => {
       const p = allPosts.find(x => x.id === postId);
-      if (!p) return;
+      if (!p || !currentUser) return;
       const ref = doc(db, "posts", postId);
       const liked = (p.likes || []).includes(currentUser.username);
-      await updateDoc(ref, {
+      const nextLikes = liked
+        ? (p.likes || []).filter(u => u !== currentUser.username)
+        : [...new Set([...(p.likes || []), currentUser.username])];
+      p.likes = nextLikes;
+      const postUpdate = {
         likes: liked ? arrayRemove(currentUser.username) : arrayUnion(currentUser.username)
-      });
+      };
+      if (typeof p.likesCount === 'number') {
+        p.likesCount = Math.max(0, p.likesCount + (liked ? -1 : 1));
+        postUpdate.likesCount = p.likesCount;
+      }
+      try {
+        await updateDoc(ref, postUpdate);
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر تحديث الإعجاب');
+      }
+      try { renderPostsFeed(); } catch (e) {}
     };
 
     // ==================== الأصدقاء والقصص والجروبات الخاصة ====================
