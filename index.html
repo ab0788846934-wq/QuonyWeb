@@ -485,6 +485,26 @@
       transition: opacity 0.15s ease, transform 0.15s ease;
     }
 
+
+    /* وضع الكتابة: إخفاء أزرار المرفقات مع أنيميشن */
+    #chat-compose-bar .chat-side-btn {
+      transition: opacity 0.18s ease, transform 0.18s ease, width 0.18s ease, margin 0.18s ease, padding 0.18s ease;
+      overflow: hidden;
+    }
+    #chat-compose-bar.compose-typing .chat-side-btn {
+      opacity: 0;
+      transform: scale(0.6);
+      width: 0 !important;
+      min-width: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      pointer-events: none;
+      border: none !important;
+    }
+    #chat-compose-bar .chat-input-wrap {
+      transition: flex 0.18s ease, max-width 0.18s ease;
+    }
+
     .transition { transition-duration: 120ms !important; }
     .duration-200 { transition-duration: 120ms !important; }
     .duration-300 { transition-duration: 150ms !important; }
@@ -525,7 +545,7 @@
             <div id="saved-accounts-list" class="flex gap-2 overflow-x-auto no-scrollbar"></div>
           </div>
 
-          <p class="text-center text-[11px] text-zinc-400 pt-2">تطوير <span class="font-bold text-zinc-700">Booder</span> • Quony © 2026</p>
+          <p class="text-center text-[11px] text-zinc-400 pt-2">تطوير <span class="font-bold text-zinc-700">Booder</span> • Quony © 2027</p>
         </div>
       </div>
 
@@ -703,21 +723,21 @@
                 <span class="text-[10px] font-extrabold text-zinc-700 dark:text-zinc-200">البحث</span>
               </button>
 
-              <button onclick="openModal('rules-modal')" class="flex flex-col items-center gap-1 group">
+              <button onclick="openRulesPage()" class="flex flex-col items-center gap-1 group">
                 <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-purple-700 to-violet-500 text-white flex items-center justify-center text-sm shadow-sm group-active:scale-95 transition">
                   <i class="fas fa-gavel"></i>
                 </div>
                 <span class="text-[10px] font-extrabold text-zinc-700 dark:text-zinc-200">القواعد</span>
               </button>
 
-              <button onclick="openModal('missions-modal')" class="flex flex-col items-center gap-1 group">
+              <button onclick="openMissionsPage()" class="flex flex-col items-center gap-1 group">
                 <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-amber-600 to-yellow-400 text-white flex items-center justify-center text-sm shadow-sm group-active:scale-95 transition">
                   <i class="fas fa-tasks"></i>
                 </div>
                 <span class="text-[10px] font-extrabold text-zinc-700 dark:text-zinc-200">المهمات</span>
               </button>
 
-              <button onclick="openStoreModal()" class="flex flex-col items-center gap-1 group">
+              <button onclick="openStorePage()" class="flex flex-col items-center gap-1 group">
                 <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-brand-700 to-emerald-500 text-white flex items-center justify-center text-sm shadow-sm group-active:scale-95 transition">
                   <i class="fas fa-store"></i>
                 </div>
@@ -747,11 +767,11 @@
                     <div class="min-w-0">
                       <p class="text-[11px] font-extrabold text-zinc-900 dark:text-white truncate">المستوى <span id="hud-level-text">1</span> • <span id="hud-points">0</span> نقطة</p>
                     </div>
-                    <button onclick="openModal('missions-modal')" class="text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full shrink-0 mr-auto">
+                    <button onclick="openMissionsPage()" class="text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full shrink-0 mr-auto">
                       مهمات
                     </button>
                   </div>
-                  <button type="button" onclick="openStoreModal()" class="w-full flex items-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 rounded-full px-2.5 py-1 transition" title="رصيد الكوينز — افتح المتجر">
+                  <button type="button" onclick="openStorePage()" class="w-full flex items-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 rounded-full px-2.5 py-1 transition" title="رصيد الكوينز — افتح المتجر">
                     <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-300 text-amber-800 flex items-center justify-center text-[10px] shadow-sm shrink-0"><i class="fas fa-coins"></i></span>
                     <span id="hud-coins" class="text-xs font-extrabold text-amber-700 dark:text-amber-300">0</span>
                     <span class="text-[9px] font-bold text-amber-600/80 dark:text-amber-400/80">كوينز</span>
@@ -1134,29 +1154,7 @@
           </div>
           <div id="stickers-color-locked" class="hidden text-center py-3 space-y-1.5">
             <p class="text-[11px] text-zinc-400">لون النص متاح من المتجر</p>
-            <button type="button" onclick="openStoreModal()" class="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold"><i class="fas fa-store ml-1"></i>افتح المتجر</button>
-          </div>
-        </div>
-
-        <!-- صف ايموجيات كيوني الخاصة المجانية -->
-        <div class="pt-1 border-t border-zinc-100 dark:border-zinc-800">
-          <p class="text-[11px] font-extrabold text-brand-800 dark:text-emerald-400 mb-1.5 flex items-center gap-1">
-            <i class="far fa-smile text-[10px]"></i> ايموجيات كيوني الخاصة
-            <span class="text-[9px] font-bold text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded-full">مجانية</span>
-          </p>
-          <div class="grid grid-cols-6 gap-2 text-2xl text-center">
-            <button onclick="sendSticker('😂')" class="hover:scale-125 transition">😂</button>
-            <button onclick="sendSticker('❤️')" class="hover:scale-125 transition">❤️</button>
-            <button onclick="sendSticker('🔥')" class="hover:scale-125 transition">🔥</button>
-            <button onclick="sendSticker('👍')" class="hover:scale-125 transition">👍</button>
-            <button onclick="sendSticker('😎')" class="hover:scale-125 transition">😎</button>
-            <button onclick="sendSticker('🎉')" class="hover:scale-125 transition">🎉</button>
-            <button onclick="sendSticker('☕')" class="hover:scale-125 transition">☕</button>
-            <button onclick="sendSticker('🌙')" class="hover:scale-125 transition">🌙</button>
-            <button onclick="sendSticker('🤝')" class="hover:scale-125 transition">🤝</button>
-            <button onclick="sendSticker('💚')" class="hover:scale-125 transition">💚</button>
-            <button onclick="sendSticker('🥰')" class="hover:scale-125 transition">🥰</button>
-            <button onclick="sendSticker('🚀')" class="hover:scale-125 transition">🚀</button>
+            <button type="button" onclick="openStorePage()" class="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold"><i class="fas fa-store ml-1"></i>افتح المتجر</button>
           </div>
         </div>
 
@@ -1181,21 +1179,21 @@
 
       <div id="dm-typing-indicator" class="hidden relative z-10 bg-white/95 dark:bg-zinc-950/95 px-4 pt-1.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0"></div>
 
-      <div class="relative z-10 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-t border-zinc-200/80 dark:border-zinc-800/80 px-2.5 py-2 flex items-end gap-1.5 shrink-0">
-        <button onclick="toggleStickers()" class="w-9 h-9 rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center transition shrink-0" title="ملصقات">
+      <div id="chat-compose-bar" class="relative z-10 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-t border-zinc-200/80 dark:border-zinc-800/80 px-2.5 py-2 flex items-end gap-1.5 shrink-0">
+        <button type="button" onclick="toggleStickers()" class="chat-side-btn w-9 h-9 rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center transition shrink-0" title="ملصقات">
           <i class="far fa-smile text-lg"></i>
         </button>
 
-        <div class="flex-1 flex items-end bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/70 dark:border-zinc-800 rounded-2xl px-3.5 py-1.5">
-          <textarea id="chat-text-input" rows="1" oninput="handleChatInputTypingAndMention(); autoResizeChatInput(this)" onkeydown="handleChatTextKeydown(event)" placeholder="اكتب رسالة أو @ للمنشن..." class="w-full bg-transparent py-0.5 text-[13.5px] focus:outline-none resize-none max-h-24 overflow-y-auto leading-5"></textarea>
+        <div class="chat-input-wrap flex-1 flex items-end bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/70 dark:border-zinc-800 rounded-2xl px-3.5 py-1.5 min-w-0">
+          <textarea id="chat-text-input" rows="1" oninput="handleChatInputTypingAndMention(); autoResizeChatInput(this); updateChatComposeMode();" onkeydown="handleChatTextKeydown(event)" placeholder="اكتب رسالة أو @ للمنشن..." class="w-full bg-transparent py-0.5 text-[13.5px] focus:outline-none resize-none max-h-24 overflow-y-auto leading-5"></textarea>
         </div>
 
-        <label id="chat-attach-btn" class="w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:text-brand-700 flex items-center justify-center cursor-pointer transition shrink-0" title="إرسال صورة أو ملف">
+        <label id="chat-attach-btn" class="chat-side-btn w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:text-brand-700 flex items-center justify-center cursor-pointer transition shrink-0" title="إرسال صورة أو ملف">
           <i class="fas fa-paperclip text-sm"></i>
           <input type="file" id="chat-media-input" accept="image/*,video/*" class="hidden" onchange="handleChatMediaUpload(event)">
         </label>
 
-        <button id="voice-record-btn" onclick="toggleVoiceRecording()" class="w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:text-brand-700 flex items-center justify-center transition shrink-0" title="تسجيل رسالة صوتية">
+        <button id="voice-record-btn" onclick="toggleVoiceRecording()" class="chat-side-btn w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:text-brand-700 flex items-center justify-center transition shrink-0" title="تسجيل رسالة صوتية">
           <i class="fas fa-microphone text-sm"></i>
         </button>
 
@@ -1573,6 +1571,18 @@
           <button onclick="closeModal('group-manage-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
         </div>
 
+        <div id="group-edit-profile-box" class="space-y-2 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+          <p class="text-[11px] font-extrabold text-zinc-700 dark:text-zinc-200">تعديل اسم وصورة الجروب</p>
+          <div class="flex items-center gap-2">
+            <img id="group-edit-avatar-preview" src="" class="w-12 h-12 rounded-full object-cover bg-zinc-200 border border-zinc-200 dark:border-zinc-700">
+            <label class="text-[10px] font-bold text-brand-700 cursor-pointer px-2 py-1 rounded-lg bg-brand-800/10">
+              تغيير الصورة
+              <input type="file" id="group-edit-avatar-file" accept="image/*" class="hidden" onchange="previewGroupEditAvatar(event)">
+            </label>
+          </div>
+          <input type="text" id="group-edit-name" placeholder="اسم الجروب" class="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800 text-xs focus:outline-none">
+          <button type="button" onclick="saveGroupProfileEdits()" class="w-full py-2 rounded-xl bg-brand-800 text-white text-[11px] font-extrabold">حفظ الاسم والصورة</button>
+        </div>
         <div class="space-y-1.5">
           <p class="text-[11px] font-extrabold text-zinc-700 dark:text-zinc-200">أعضاء الجروب الحاليون</p>
           <div id="group-current-members-list" class="space-y-1.5 text-xs"></div>
@@ -1607,39 +1617,70 @@
     </div>
 
     <!-- نافذة القواعد -->
-    <div id="rules-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-3">
-      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 max-h-[85vh] overflow-y-auto shadow-2xl">
-        <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
-          <h3 class="font-extrabold text-xs text-purple-700 dark:text-purple-400"><i class="fas fa-gavel ml-1"></i>قواعد Quony</h3>
-          <button onclick="closeModal('rules-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
+    <div id="rules-page" class="hidden app-shell-fixed bg-stone-50 dark:bg-zinc-950 z-[55] flex flex-col">
+      <div class="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-sm border-b border-zinc-200/80 dark:border-zinc-800/80 px-3.5 py-2.5 flex items-center gap-2 shrink-0">
+        <button type="button" onclick="closeRulesPage()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs"><i class="fas fa-arrow-right"></i></button>
+        <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">قواعد كيوني</h3>
+      </div>
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3 pb-24 no-scrollbar">
+        <div class="rounded-3xl bg-gradient-to-br from-brand-800 to-emerald-600 text-white p-4 shadow-sm">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center"><i class="fas fa-shield-alt"></i></span>
+            <div>
+              <p class="text-sm font-extrabold">مجتمع آمن ومحترم</p>
+              <p class="text-[10px] text-white/80">الالتزام بالقواعد يحمي الجميع</p>
+            </div>
+          </div>
         </div>
 
-        <div class="space-y-1.5 bg-purple-500/10 p-3 rounded-2xl border border-purple-500/20">
-          <p class="text-[11px] font-extrabold text-purple-700 dark:text-purple-300">قوانين غرف الدردشة:</p>
-          <ul class="text-[11px] space-y-1 list-disc pr-4 text-zinc-700 dark:text-zinc-300">
-            <li>الاحترام المتبادل وعدم الإساءة أو مضايقة الأعضاء.</li>
-            <li>عدم إرسال سبام أو رسائل متكررة مزعجة.</li>
-            <li>الالتزام بطابع كل غرفة وعدم نشر روابط ضارة أو محتوى مخالف.</li>
+        <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-3.5 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-600 flex items-center justify-center text-sm"><i class="fas fa-comments"></i></span>
+            <p class="text-xs font-extrabold">غرف الدردشة</p>
+          </div>
+          <ul class="space-y-2 text-[11px] text-zinc-600 dark:text-zinc-300">
+            <li class="flex gap-2"><i class="fas fa-check text-emerald-500 mt-0.5"></i><span>الاحترام المتبادل وعدم الإساءة أو مضايقة الأعضاء.</span></li>
+            <li class="flex gap-2"><i class="fas fa-check text-emerald-500 mt-0.5"></i><span>عدم إرسال سبام أو رسائل متكررة مزعجة.</span></li>
+            <li class="flex gap-2"><i class="fas fa-check text-emerald-500 mt-0.5"></i><span>الالتزام بطابع كل غرفة وعدم نشر روابط ضارة.</span></li>
           </ul>
         </div>
 
-        <div class="space-y-1.5 bg-emerald-500/10 p-3 rounded-2xl border border-emerald-500/20">
-          <p class="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">قوانين مقاطع Cuts:</p>
-          <ul class="text-[11px] space-y-1 list-disc pr-4 text-zinc-700 dark:text-zinc-300">
-            <li>نشر مقاطع فيديو وصور لائقة ومناسبة للجميع.</li>
-            <li>عدم نشر محتوى مسروق أو ينتهك حقوق الآخرين أو خصوصيتهم.</li>
-            <li>يحق لصاحب المقطع حذف مقطعه في أي وقت.</li>
+        <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-3.5 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center text-sm"><i class="fas fa-film"></i></span>
+            <p class="text-xs font-extrabold">مقاطع Cuts</p>
+          </div>
+          <ul class="space-y-2 text-[11px] text-zinc-600 dark:text-zinc-300">
+            <li class="flex gap-2"><i class="fas fa-check text-emerald-500 mt-0.5"></i><span>نشر مقاطع وصور لائقة ومناسبة للجميع.</span></li>
+            <li class="flex gap-2"><i class="fas fa-check text-emerald-500 mt-0.5"></i><span>عدم نشر محتوى مسروق أو ينتهك خصوصية الآخرين.</span></li>
+            <li class="flex gap-2"><i class="fas fa-check text-emerald-500 mt-0.5"></i><span>تجنب العنف والكراهية والمحتوى المخالف.</span></li>
+          </ul>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-3.5 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-600 flex items-center justify-center text-sm"><i class="fas fa-user-friends"></i></span>
+            <p class="text-xs font-extrabold">التفاعل والحسابات</p>
+          </div>
+          <ul class="space-y-2 text-[11px] text-zinc-600 dark:text-zinc-300">
+            <li class="flex gap-2"><i class="fas fa-check text-emerald-500 mt-0.5"></i><span>لا تنتحل هوية أحد أو تنشر معلومات مضللة.</span></li>
+            <li class="flex gap-2"><i class="fas fa-check text-emerald-500 mt-0.5"></i><span>بلّغ عن المخالفات بدل الرد بالمثل.</span></li>
+            <li class="flex gap-2"><i class="fas fa-check text-emerald-500 mt-0.5"></i><span>إدارة كيوني قد تتخذ إجراءً عند مخالفة القواعد.</span></li>
           </ul>
         </div>
       </div>
     </div>
 
     <!-- نافذة المهمات مقابل النقاط -->
-    <div id="missions-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-3">
-      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-2.5 max-h-[85vh] overflow-y-auto shadow-2xl">
+    <div id="missions-page" class="hidden app-shell-fixed bg-stone-50 dark:bg-zinc-950 z-[55] flex flex-col">
+      <div class="bg-white/95 dark:bg-zinc-900/95 border-b border-zinc-200 dark:border-zinc-800 px-3.5 py-2.5 flex items-center gap-2 shrink-0">
+        <button type="button" onclick="closeMissionsPage()" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs"><i class="fas fa-arrow-right"></i></button>
+        <h3 class="font-extrabold text-xs text-brand-900 dark:text-emerald-300">المهمات</h3>
+      </div>
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3 no-scrollbar bg-stone-50 dark:bg-zinc-950">
         <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
           <h3 class="font-extrabold text-xs text-amber-600 dark:text-amber-400"><i class="fas fa-tasks ml-1"></i>المهمات مقابل النقاط</h3>
-          <button onclick="closeModal('missions-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
+          <button onclick="closeMissionsPage()" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
         </div>
         <p class="text-[10px] text-zinc-500">أنجز المهمة أولاً ليتم تفعيل زر الاستلام • اجمع النقاط لرفع مستواك.</p>
         <div id="missions-list" class="space-y-2"></div>
@@ -1662,11 +1703,11 @@
     </div>
 
     <!-- نافذة المتجر -->
-    <div id="store-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-3">
-      <div class="bg-white dark:bg-zinc-900 app-modal-panel w-full rounded-3xl p-4 space-y-3 max-h-[88vh] overflow-y-auto shadow-2xl">
+    <div id="store-page" class="hidden app-shell-fixed bg-stone-50 dark:bg-zinc-950 z-[55] flex flex-col">
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3 no-scrollbar bg-stone-50 dark:bg-zinc-950">
         <div class="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
           <h3 class="font-extrabold text-sm text-amber-600 dark:text-amber-400"><i class="fas fa-store ml-1"></i>المتجر</h3>
-          <button onclick="closeModal('store-modal')" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
+          <button onclick="closeStorePage()" class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-[11px]"><i class="fas fa-times"></i></button>
         </div>
         <div class="flex items-center justify-between bg-amber-500/10 border border-amber-500/25 rounded-2xl px-3 py-2">
           <span class="flex items-center gap-1.5 text-[11px] font-extrabold text-amber-700 dark:text-amber-300">
@@ -2459,8 +2500,8 @@
     });
     const storage = getStorage(app);
 
-    const DEFAULT_CLOUDINARY_CLOUD_NAME = "ek9jl6eg";
-    const DEFAULT_CLOUDINARY_UPLOAD_PRESET = "quony_upload";
+    const DEFAULT_CLOUDINARY_CLOUD_NAME = "l4wghouj";
+    const DEFAULT_CLOUDINARY_UPLOAD_PRESET = "shotio_upload";
     // استضافة منفصلة لوسائط الدردشة (صور/فيديوهات/ملصقات مرسلة) — الجدد فقط
     const CHAT_CLOUDINARY_CLOUD_NAME = "wfwaxyds";
     const CHAT_CLOUDINARY_UPLOAD_PRESET = "images_uploud";
@@ -5066,10 +5107,7 @@ window.openNotificationsPage = () => {
       }
     }
 
-    window.openStoreModal = () => {
-      renderStoreModal();
-      openModal('store-modal');
-    };
+    window.openStorePage_legacy_unused = () => { openStorePage(); };
 
     function renderStoreModal() {
       const list = document.getElementById('store-items-list');
@@ -6763,7 +6801,30 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       typingEl.textContent = '';
 
       const iconBox = document.getElementById('chat-header-icon');
-      iconBox.innerHTML = avatar ? `<img src="${avatar}" class="w-full h-full object-cover">` : `<i class="fas fa-comments"></i>`;
+      if (iconBox) {
+        if (type === 'room') {
+          const roomMeta = (typeof DEFAULT_ROOMS !== 'undefined' ? DEFAULT_ROOMS : []).find(r => r.id === id);
+          if (roomMeta) {
+            iconBox.className = 'w-10 h-10 rounded-xl ' + roomMeta.colorClass + ' flex items-center justify-center text-sm shadow-xs shrink-0 ring-0';
+            iconBox.innerHTML = '<i class="fas ' + roomMeta.icon + '"></i>';
+          } else {
+            iconBox.className = 'w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-sm shadow-xs shrink-0';
+            iconBox.innerHTML = '<i class="fas fa-comments"></i>';
+          }
+        } else if (type === 'group' && avatar) {
+          iconBox.className = 'w-10 h-10 rounded-full overflow-hidden ring-2 ring-emerald-500/30 shrink-0 shadow-md bg-brand-800';
+          iconBox.innerHTML = '<img src="' + avatar + '" class="w-full h-full object-cover">';
+        } else if (avatar) {
+          iconBox.className = 'w-10 h-10 rounded-full bg-brand-800 text-white flex items-center justify-center font-bold text-sm overflow-hidden ring-2 ring-emerald-500/30 shrink-0 shadow-md';
+          iconBox.innerHTML = '<img src="' + avatar + '" class="w-full h-full object-cover">';
+        } else if (type === 'group') {
+          iconBox.className = 'w-10 h-10 rounded-full bg-brand-800 text-white flex items-center justify-center text-xs shrink-0 shadow-md';
+          iconBox.innerHTML = '<i class="fas fa-lock"></i>';
+        } else {
+          iconBox.className = 'w-10 h-10 rounded-full bg-brand-800 text-white flex items-center justify-center font-bold text-sm overflow-hidden ring-2 ring-emerald-500/30 shrink-0 shadow-md';
+          iconBox.innerHTML = '<i class="fas fa-comments"></i>';
+        }
+      }
 
       document.getElementById('chat-screen').classList.remove('hidden');
       document.getElementById('stickers-panel').classList.add('hidden');
@@ -7345,12 +7406,28 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         renderChatMessages(currentChatMessages);
       }
       cancelReply();
+      try {
+        const inp = document.getElementById('chat-text-input');
+        if (inp && payload.msgType === 'text') { /* cleared elsewhere */ }
+        updateChatComposeMode();
+      } catch (e) {}
 
       // إرسال غير حاجز قدر الإمكان
       addDoc(collection(db, "chats", chatIdAtSend, "messages"), docData).then(() => {
         recordSentMessageForCoins();
         if (chatTypeAtSend === 'room') {
           pruneRoomMessagesTo60(chatIdAtSend).catch(() => {});
+        }
+        if (chatTypeAtSend === 'group') {
+          updateDoc(doc(db, 'groups', chatIdAtSend), {
+            lastMessageAt: Date.now(),
+            lastText: (payload.text || payload.msgType || '').toString().slice(0, 80)
+          }).catch(function(){});
+          const g = (allGroups || []).find(x => x.id === chatIdAtSend);
+          if (g) {
+            g.lastMessageAt = Date.now();
+            try { renderFriendsAndChats(); } catch (e) {}
+          }
         }
         // منشن DerAi في الدردشة العامة/المجموعات/الخاص
         if (payload.msgType === 'text' && payload.text && /@derai\b/i.test(payload.text)) {
@@ -7549,7 +7626,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       if (!hasStoreItem('dero_emojis')) {
         grid.innerHTML = `<div class="col-span-6 text-center py-2 space-y-1.5">
           <p class="text-[10px] text-zinc-400">مجموعة ايموجيات ديرو متاحة من المتجر</p>
-          <button type="button" onclick="openStoreModal()" class="px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold"><i class="fas fa-store ml-1"></i>افتح المتجر</button>
+          <button type="button" onclick="openStorePage()" class="px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold"><i class="fas fa-store ml-1"></i>افتح المتجر</button>
         </div>`;
         return;
       }
@@ -11098,6 +11175,15 @@ window.submitCreateContent = async () => {
         return;
       }
 
+      try {
+        const nameInp = document.getElementById('group-edit-name');
+        if (nameInp) nameInp.value = gObj.name || '';
+        const av = document.getElementById('group-edit-avatar-preview');
+        if (av) av.src = gObj.avatar || ('https://api.dicebear.com/7.x/shapes/svg?seed=' + encodeURIComponent(gObj.id || 'group'));
+        const fileInp = document.getElementById('group-edit-avatar-file');
+        if (fileInp) fileInp.value = '';
+      } catch (e) {}
+
       const members = gObj.members || [gObj.creator];
       const admins = gObj.admins || [gObj.creator];
 
@@ -11483,11 +11569,22 @@ window.submitCreateContent = async () => {
       }).join('');
 
       const groupsHtml = allGroups
-        .filter(g => !q || g.name.toLowerCase().includes(q))
-        .map(g => `
-          <div onclick="openChat('group', '${g.id}', '${g.name}', 'جروب خاص • ${(g.members || []).length} أعضاء', '')" class="bg-white dark:bg-zinc-900 p-2.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between cursor-pointer">
+        .filter(g => !q || (g.name || '').toLowerCase().includes(q))
+        .slice()
+        .sort((a, b) => {
+          const ta = Number(a.lastMessageAt || a.createdAt || 0);
+          const tb = Number(b.lastMessageAt || b.createdAt || 0);
+          return tb - ta;
+        })
+        .map(g => {
+          const gAvatar = g.avatar || '';
+          const safeName = String(g.name || '').replace(/\\/g, '\\').replace(/'/g, '');
+          return `
+          <div onclick="openChat('group', '${g.id}', '${safeName}', 'جروب خاص • ${(g.members || []).length} أعضاء', '${gAvatar}')" class="bg-white dark:bg-zinc-900 p-2.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between cursor-pointer">
             <div class="flex items-center gap-2.5">
-              <div class="w-10 h-10 rounded-full bg-brand-800 text-white flex items-center justify-center text-xs"><i class="fas fa-lock"></i></div>
+              ${gAvatar
+                ? `<img src="${gAvatar}" class="w-10 h-10 rounded-full object-cover shrink-0">`
+                : `<div class="w-10 h-10 rounded-full bg-brand-800 text-white flex items-center justify-center text-xs shrink-0"><i class="fas fa-lock"></i></div>`}
               <div>
                 <p class="text-xs font-extrabold">${escapeHtml(g.name)}</p>
                 <p class="text-[10px] text-zinc-400">جروب خاص • ${(g.members || []).length} أعضاء</p>
@@ -11495,7 +11592,8 @@ window.submitCreateContent = async () => {
             </div>
             <span class="text-[10px] bg-brand-50 dark:bg-brand-950 text-brand-800 dark:text-emerald-400 px-2 py-1 rounded-lg font-bold">دخول</span>
           </div>
-        `).join('');
+        `;
+        }).join('');
 
       box.innerHTML = (friendsHtml + groupsHtml) || `<p class="text-center text-xs text-zinc-400 py-8">لا يوجد أصدقاء أو جروبات خاصة بعد</p>`;
       attachFriendLongPress();
@@ -11998,9 +12096,45 @@ window.submitCreateContent = async () => {
       localStorage.setItem('quony_dark', document.documentElement.classList.contains('dark') ? '1' : '0');
     };
 
+
+    window.openMissionsPage = function openMissionsPage() {
+      try { renderMissionsModal(); } catch (e) {}
+      const p = document.getElementById('missions-page');
+      if (p) p.classList.remove('hidden');
+    };
+    window.closeMissionsPage = function closeMissionsPage() {
+      const p = document.getElementById('missions-page');
+      if (p) p.classList.add('hidden');
+    };
+    window.openStorePage = function openStorePage() {
+      const p = document.getElementById('store-page');
+      if (p) p.classList.remove('hidden');
+      try { renderStoreModal(); } catch (e) {}
+    };
+    window.closeStorePage = function closeStorePage() {
+      const p = document.getElementById('store-page');
+      if (p) p.classList.add('hidden');
+    };
+    window.openRulesPage = function openRulesPage() {
+      const p = document.getElementById('rules-page');
+      if (p) p.classList.remove('hidden');
+    };
+    window.closeRulesPage = function closeRulesPage() {
+      const p = document.getElementById('rules-page');
+      if (p) p.classList.add('hidden');
+    };
+
+    
+    window.updateChatComposeMode = function updateChatComposeMode() {
+      const bar = document.getElementById('chat-compose-bar');
+      const input = document.getElementById('chat-text-input');
+      if (!bar || !input) return;
+      bar.classList.toggle('compose-typing', !!(input.value || '').trim());
+    };
+
     window.openModal = (id) => {
       document.getElementById(id).classList.remove('hidden');
-      if (id === 'missions-modal') renderMissionsModal();
+      if (id === 'missions-modal' || id === 'missions-page') renderMissionsModal();
     };
     window.closeModal = (id) => {
       const el = document.getElementById(id);
