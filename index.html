@@ -7012,6 +7012,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
 
     window.toggleMessageReaction = async (msgId, emoji) => {
       if (!activeChat || !currentUser) return;
+      try { closeAllMessageActionMenus(); } catch (e) {}
       const msg = currentChatMessages.find(m => m.id === msgId);
       if (!msg) return;
       const reactions = { ...(msg.reactions || {}) };
@@ -7040,6 +7041,7 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
 
     window.toggleGoldenLike = async (msgId) => {
       if (!activeChat || !currentUser) return;
+      try { closeAllMessageActionMenus(); } catch (e) {}
       if (!hasStoreItem('golden_like')) {
         showToast('فعّل «الاعجاب الذهبي للرسائل» من المتجر أولاً');
         return;
@@ -7107,13 +7109,16 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
       }
     };
 
+    window.closeAllMessageActionMenus = function closeAllMessageActionMenus() {
+      document.querySelectorAll('.msg-action-bar').forEach(el => el.classList.add('hidden'));
+    };
+
     window.toggleMessageActionMenu = (msgId) => {
       const bar = document.getElementById(`msg-actions-${msgId}`);
       if (!bar) return;
-      document.querySelectorAll('.msg-action-bar').forEach(el => {
-        if (el.id !== `msg-actions-${msgId}`) el.classList.add('hidden');
-      });
-      bar.classList.toggle('hidden');
+      const willOpen = bar.classList.contains('hidden');
+      document.querySelectorAll('.msg-action-bar').forEach(el => el.classList.add('hidden'));
+      if (willOpen) bar.classList.remove('hidden');
     };
 
     window.openSharedCutFromChatMessage = (cutId) => {
@@ -7272,10 +7277,10 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
         const longPressActionBar = `
           <div id="msg-actions-${m.id}" class="msg-action-bar hidden mt-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-2xl px-2.5 py-2 shadow-lg text-xs z-10 min-w-[180px]">
             <div class="flex items-center justify-center gap-1.5 pb-1.5 border-b border-zinc-100 dark:border-zinc-800">
-              ${QUICK_EMOJIS.map(em => `<button onclick="toggleMessageReaction('${m.id}', '${em}'); toggleMessageActionMenu('${m.id}')" class="hover:scale-125 transition text-base px-0.5">${em}</button>`).join('')}
+              ${QUICK_EMOJIS.map(em => `<button onclick="toggleMessageReaction('${m.id}', '${em}')" class="hover:scale-125 transition text-base px-0.5">${em}</button>`).join('')}
             </div>
             <div class="flex flex-col gap-0.5 pt-1.5">
-              <button onclick="toggleGoldenLike('${m.id}'); toggleMessageActionMenu('${m.id}')" class="w-full text-right px-2 py-1.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-900/20 text-[11px] font-bold text-amber-600 flex items-center gap-2">
+              <button onclick="toggleGoldenLike('${m.id}')" class="w-full text-right px-2 py-1.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-900/20 text-[11px] font-bold text-amber-600 flex items-center gap-2">
                 <i class="fas fa-heart text-amber-500 w-4 text-center"></i> ${goldenLikeByMe ? 'إزالة الإعجاب الذهبي' : 'إعجاب ذهبي'}${hasStoreItem('golden_like') ? '' : ' (من المتجر)'}
               </button>
               <button onclick="setReplyMessage('${m.id}'); toggleMessageActionMenu('${m.id}')" class="w-full text-right px-2 py-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-bold text-zinc-700 dark:text-zinc-200 flex items-center gap-2">
@@ -7310,10 +7315,10 @@ appUnsubscribers.push(onSnapshot(collection(db, "groups"), (snap) => {
           const stickerActionBar = `
           <div id="msg-actions-${m.id}" class="msg-action-bar hidden mt-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-2xl px-2.5 py-2 shadow-lg text-xs z-10 min-w-[180px]">
             <div class="flex items-center justify-center gap-1.5 pb-1.5 border-b border-zinc-100 dark:border-zinc-800">
-              ${QUICK_EMOJIS.map(em => `<button onclick="toggleMessageReaction('${m.id}', '${em}'); toggleMessageActionMenu('${m.id}')" class="hover:scale-125 transition text-base px-0.5">${em}</button>`).join('')}
+              ${QUICK_EMOJIS.map(em => `<button onclick="toggleMessageReaction('${m.id}', '${em}')" class="hover:scale-125 transition text-base px-0.5">${em}</button>`).join('')}
             </div>
             <div class="flex flex-col gap-0.5 pt-1.5">
-              <button onclick="toggleGoldenLike('${m.id}'); toggleMessageActionMenu('${m.id}')" class="w-full text-right px-2 py-1.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-900/20 text-[11px] font-bold text-amber-600 flex items-center gap-2">
+              <button onclick="toggleGoldenLike('${m.id}')" class="w-full text-right px-2 py-1.5 rounded-xl hover:bg-amber-50 dark:hover:bg-amber-900/20 text-[11px] font-bold text-amber-600 flex items-center gap-2">
                 <i class="fas fa-heart text-amber-500 w-4 text-center"></i> ${goldenLikeByMe ? 'إزالة الإعجاب الذهبي' : 'إعجاب ذهبي'}${hasStoreItem('golden_like') ? '' : ' (من المتجر)'}
               </button>
               <button onclick="setReplyMessage('${m.id}'); toggleMessageActionMenu('${m.id}')" class="w-full text-right px-2 py-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-bold text-zinc-700 dark:text-zinc-200 flex items-center gap-2">
